@@ -1,0 +1,3114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RHABOT 2026</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Rajdhani:wght@400;500;600;700&display=swap');
+:root {
+  --bg0:#060810;--bg1:#0A0D18;--bg2:#0E1220;--bg3:#131828;--bg4:#182030;
+  --panel:#0D1525;--card:#111828;--b0:#1A2540;--b1:#243050;--b2:#2E3D60;
+  --gold:#E8C84A;--gold2:#FFD700;--gold-d:#8B7520;
+  --grn:#00E87A;--grn2:#00FF88;--grn-d:#006633;
+  --red:#FF3A3A;--red2:#FF6B6B;--red-d:#660011;
+  --amb:#FFB020;--amb2:#FFC947;--amb-d:#664400;
+  --blu:#2AA8FF;--blu2:#5BC4FF;--blu-d:#0A2A55;
+  --cyn:#00D4E8;--cyn2:#5CE8F5;--cyn-d:#003A44;
+  --pur:#B06EFF;--pur2:#CC99FF;--pur-d:#2A0A4A;
+  --wht:#E8EEF8;--gry:#5A6A88;--lgr:#8A9AB8;--dgr:#C0CCD8;
+  --fm:'JetBrains Mono',monospace;--fh:'Rajdhani',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg0);color:var(--wht);font-family:var(--fm);font-size:14px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,232,122,.006) 2px,rgba(0,232,122,.006) 4px);pointer-events:none;z-index:9999}
+
+/* HEADER */
+.hdr{background:var(--bg1);border-bottom:1px solid var(--b0);padding:0 16px;height:50px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100}
+.logo{font-family:var(--fh);font-size:22px;font-weight:700;letter-spacing:.12em;color:var(--gold2);text-shadow:0 0 20px rgba(255,215,0,.3);flex-shrink:0}
+.logo span{color:var(--grn)}
+.hdiv{width:1px;height:26px;background:var(--b0)}
+.mstrip{display:flex;gap:14px;align-items:center;flex:1;overflow:hidden}
+.mkt{display:flex;flex-direction:column;gap:1px;min-width:60px}
+.mkt-l{font-size:10px;color:var(--gry);letter-spacing:.08em}
+.mkt-v{font-family:'JetBrains Mono',monospace;font-size:14px;font-weight:700;color:var(--blu);cursor:pointer;border-bottom:1px dashed transparent;transition:all .15s}
+.mkt-v:hover{color:var(--gold);border-color:var(--gold-d)}
+.apl{padding:3px 10px;border-radius:3px;font-size:11px;font-weight:600;letter-spacing:.04em;font-family:var(--fh)}
+.apl-ok{background:rgba(0,232,122,.1);border:1px solid var(--grn-d);color:var(--grn)}
+.apl-w{background:rgba(255,176,32,.1);border:1px solid var(--amb-d);color:var(--amb)}
+.apl-h{background:rgba(255,58,58,.15);border:1px solid var(--red-d);color:var(--red);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.bk-bar{display:flex;gap:6px;margin-left:auto;align-items:center}
+.bk-btn{padding:3px 8px;border-radius:2px;font-size:11px;cursor:pointer;border:1px solid var(--b1);background:transparent;color:var(--gry);font-family:var(--fm);transition:all .15s}
+.bk-btn:hover{border-color:var(--gold-d);color:var(--gold)}
+.bk-btn.bk-warn{border-color:var(--amb-d);color:var(--amb)}
+
+/* NAV */
+.nav{background:var(--bg1);border-bottom:1px solid var(--b0);display:flex;padding:0 16px;gap:1px}
+.nt{padding:9px 16px;font-family:var(--fh);font-size:14px;font-weight:600;letter-spacing:.06em;cursor:pointer;color:var(--gry);background:transparent;border:none;border-bottom:2px solid transparent;transition:all .15s;position:relative}
+.nt:hover{color:var(--lgr)}
+.nt.on{color:var(--gold);border-bottom-color:var(--gold)}
+.nt .nb{position:absolute;top:5px;right:3px;background:var(--red);color:#fff;border-radius:5px;font-size:9px;padding:0 3px;font-family:var(--fm)}
+
+/* PAGES */
+.pg{display:none;padding:14px 16px}
+.pg.on{display:block}
+
+/* CARDS */
+.card{background:var(--panel);border:1px solid var(--b0);border-radius:4px;overflow:hidden;margin-bottom:10px}
+.ch{padding:7px 12px;background:var(--bg3);border-bottom:1px solid var(--b0);display:flex;align-items:center;justify-content:space-between}
+.ct{font-family:var(--fh);font-size:13px;font-weight:600;letter-spacing:.08em;color:var(--lgr);text-transform:uppercase}
+.cb{padding:10px 12px}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+
+/* STAT BOXES */
+.st{background:var(--card);border:1px solid var(--b0);border-radius:4px;padding:9px 12px;position:relative;overflow:hidden}
+.st::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+.st.cg::before{background:var(--grn)}.st.cr::before{background:var(--red)}
+.st.ca::before{background:var(--amb)}.st.cb::before{background:var(--blu)}
+.st.cgd::before{background:var(--gold)}.st.cp::before{background:var(--pur)}
+.sl{font-size:10px;color:var(--gry);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.sv{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;line-height:1}
+.ss{font-size:11px;color:var(--gry);margin-top:3px}
+.vg{color:var(--grn)}.vr{color:var(--red)}.va{color:var(--amb)}.vb{color:var(--blu)}.vgd{color:var(--gold)}.vp{color:var(--pur)}.vw{color:var(--wht)}.vgr{color:var(--gry)}
+
+/* TABLES */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{padding:6px 8px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--gry);border-bottom:1px solid var(--b0);font-family:var(--fh)}
+.tbl td{padding:7px 8px;border-bottom:1px solid rgba(26,37,64,.4);vertical-align:middle;font-size:13px}
+.tbl tbody tr:hover{background:rgba(255,255,255,.015)}
+.tbl tbody tr:last-child td{border-bottom:none}
+.pn{font-weight:600;color:var(--wht);font-size:13px}
+.ps{font-size:11px;color:var(--gry);margin-top:1px}
+
+/* BADGES */
+.bdg{display:inline-block;padding:2px 6px;border-radius:2px;font-size:10px;font-weight:700;letter-spacing:.05em;font-family:var(--fh)}
+.bg{background:rgba(0,232,122,.1);color:var(--grn);border:1px solid var(--grn-d)}
+.br{background:rgba(255,58,58,.1);color:var(--red);border:1px solid var(--red-d)}
+.ba{background:rgba(255,176,32,.1);color:var(--amb);border:1px solid var(--amb-d)}
+.bb{background:rgba(42,168,255,.1);color:var(--blu);border:1px solid var(--blu-d)}
+.bgd{background:rgba(232,200,74,.1);color:var(--gold);border:1px solid var(--gold-d)}
+.bp{background:rgba(176,110,255,.1);color:var(--pur);border:1px solid var(--pur-d)}
+.bgr{background:rgba(90,106,136,.1);color:var(--gry);border:1px solid rgba(90,106,136,.3)}
+
+/* INPUTS */
+.fl{margin-bottom:10px}
+.fl label{display:block;font-size:10px;color:var(--gry);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.inp,.sel{width:100%;background:var(--bg2);border:1px solid var(--b1);border-radius:3px;padding:7px 10px;color:var(--blu2);font-family:var(--fm);font-size:14px;outline:none;transition:border .15s}
+.inp:focus,.sel:focus{border-color:var(--blu);box-shadow:0 0 0 2px rgba(42,168,255,.08)}
+.inp::placeholder{color:var(--b2)}
+.sel{color:var(--wht);cursor:pointer}
+.sel option{background:var(--bg3)}
+.ir2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ir3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* BUTTONS */
+.btn{padding:8px 16px;border-radius:3px;border:none;cursor:pointer;font-family:var(--fh);font-size:14px;font-weight:600;letter-spacing:.05em;transition:all .15s}
+.b-pri{background:var(--blu-d);border:1px solid var(--blu);color:var(--blu2)}
+.b-pri:hover{background:var(--blu);color:#000}
+.b-grn{background:var(--grn-d);border:1px solid var(--grn);color:var(--grn2)}
+.b-grn:hover{background:var(--grn);color:#000}
+.b-gld{background:var(--gold-d);border:1px solid var(--gold);color:var(--gold2)}
+.b-gld:hover{background:var(--gold);color:#000}
+.b-red{background:var(--red-d);border:1px solid var(--red);color:var(--red2)}
+.b-red:hover{background:var(--red);color:#fff}
+.b-gh{background:transparent;border:1px solid var(--b1);color:var(--gry)}
+.b-gh:hover{border-color:var(--lgr);color:var(--lgr)}
+.b-sm{padding:3px 9px;font-size:12px}
+.b-blk{width:100%;text-align:center}
+
+/* ALERTS */
+.al{padding:9px 12px;border-radius:3px;margin-bottom:10px;font-size:13px;line-height:1.7;display:flex;gap:8px;align-items:flex-start}
+.al .ai{font-size:14px;flex-shrink:0;margin-top:1px}
+.al-g{background:rgba(0,232,122,.06);border:1px solid var(--grn-d)}
+.al-r{background:rgba(255,58,58,.08);border:1px solid var(--red-d)}
+.al-a{background:rgba(255,176,32,.08);border:1px solid var(--amb-d)}
+.al-b{background:rgba(42,168,255,.08);border:1px solid var(--blu-d)}
+
+/* PROGRESS */
+.pb{height:4px;background:var(--b0);border-radius:2px;overflow:hidden;margin-top:4px}
+.pf{height:100%;border-radius:2px;transition:width .5s ease}
+
+/* SECTION HEAD */
+.sh{font-family:var(--fh);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--gry);padding-bottom:5px;border-bottom:1px solid var(--b0);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sh::before{content:'';width:3px;height:13px;background:var(--gold);border-radius:1px}
+
+/* MODAL */
+.mo{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(6,8,16,.92);z-index:1000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.mo.on{display:flex}
+.md{background:var(--bg2);border:1px solid var(--b1);border-radius:5px;width:600px;max-width:96vw;max-height:88vh;overflow-y:auto}
+.md-h{padding:12px 18px;border-bottom:1px solid var(--b0);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:var(--bg2);z-index:10}
+.md-t{font-family:var(--fh);font-size:16px;font-weight:700;color:var(--gold);letter-spacing:.06em}
+.md-x{background:none;border:none;color:var(--gry);cursor:pointer;font-size:16px;padding:3px}
+.md-x:hover{color:var(--red)}
+.md-b{padding:16px 18px}
+.md-f{padding:10px 18px;border-top:1px solid var(--b0);display:flex;gap:8px;justify-content:flex-end}
+
+/* WIZARD STEPS */
+.wz{display:none}.wz.on{display:block}
+.wz-steps{display:flex;gap:0;margin-bottom:16px;overflow:hidden;border-radius:3px;border:1px solid var(--b0)}
+.wz-step{flex:1;padding:7px 4px;text-align:center;font-size:11px;font-family:var(--fh);font-weight:600;letter-spacing:.04em;background:var(--bg2);color:var(--gry);transition:all .2s;border-right:1px solid var(--b0)}
+.wz-step:last-child{border-right:none}
+.wz-step.on{background:var(--gold-d);color:var(--gold);font-size:12px}
+.wz-step.done{background:var(--grn-d);color:var(--grn);font-size:12px}
+
+/* RESULT ROWS */
+.rr{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(26,37,64,.4);font-size:13px}
+.rr:last-child{border-bottom:none}
+.rk{color:var(--gry)}.rv{font-weight:600;font-family:'JetBrains Mono',monospace}
+
+/* TIMELINE */
+.tl{display:flex;flex-direction:column}
+.ti{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid rgba(26,37,64,.35);align-items:flex-start}
+.ti:last-child{border-bottom:none}
+.td-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.td-date{width:80px;font-size:11px;font-weight:700;color:var(--lgr);flex-shrink:0;font-family:'JetBrains Mono',monospace}
+.td-txt{flex:1;font-size:13px;color:var(--dgr);line-height:1.55}
+
+/* TOOLTIP */
+[data-tip]{position:relative;cursor:help}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:var(--bg3);border:1px solid var(--b1);padding:4px 8px;border-radius:3px;white-space:nowrap;font-size:11px;color:var(--dgr);z-index:200;pointer-events:none}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg0)}
+::-webkit-scrollbar-thumb{background:var(--b1);border-radius:2px}
+
+/* BACKUP INDICATOR */
+.bk-ind{font-size:11px;color:var(--gry);font-family:'JetBrains Mono',monospace}
+
+/* WIZARD SPECIFIC */
+.risk-btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:10px 0}
+.risk-btn{padding:12px 8px;border-radius:4px;border:1px solid var(--b1);background:var(--bg2);cursor:pointer;text-align:center;transition:all .2s;font-family:var(--fh)}
+.risk-btn:hover{border-color:var(--gold-d);background:rgba(139,117,32,.1)}
+.risk-btn.sel{border-color:var(--gold);background:var(--gold-d);color:var(--gold2)}
+.risk-btn .rb-icon{font-size:22px;margin-bottom:4px}
+.risk-btn .rb-label{font-size:13px;font-weight:600;color:var(--wht)}
+.risk-btn .rb-sub{font-size:11px;color:var(--gry);margin-top:2px;line-height:1.4}
+.risk-btn.sel .rb-sub{color:var(--amb2)}
+
+.step-box{background:var(--bg1);border:1px solid var(--b0);border-radius:4px;padding:14px;margin-bottom:12px}
+.step-q{font-family:var(--fh);font-size:16px;font-weight:600;color:var(--gold);margin-bottom:6px}
+.step-hint{font-size:13px;color:var(--lgr);line-height:1.6;margin-bottom:12px}
+.find-strike-box{background:rgba(42,168,255,.06);border:1px solid var(--blu-d);border-radius:4px;padding:12px;margin:10px 0;font-size:13px;line-height:1.7}
+.find-strike-box strong{color:var(--blu2)}
+
+/* HIGHLIGHT TABLE ROWS */
+.tr-open td{background:rgba(42,168,255,.025)}
+.tr-win td{background:rgba(0,232,122,.025)}
+.tr-loss td{background:rgba(255,58,58,.025)}
+.tr-urgent td{background:rgba(255,58,58,.05)}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="logo">RHABOT<span>_</span>2026</div>
+  <div class="hdiv"></div>
+  <div class="mstrip">
+    <div class="mkt"><div class="mkt-l">SPY</div><div class="mkt-v" id="h-spy" onclick="qEdit('spy')" data-tip="Click to update">—</div></div>
+    <div class="mkt"><div class="mkt-l">VIX</div><div class="mkt-v" id="h-vix" onclick="qEdit('vix')" data-tip="Click to update">—</div></div>
+    <div class="mkt"><div class="mkt-l">QQQ</div><div class="mkt-v" id="h-qqq" onclick="qEdit('qqq')" data-tip="Click to update">—</div></div>
+    <div class="mkt"><div class="mkt-l">IWM</div><div class="mkt-v" id="h-iwm" onclick="qEdit('iwm')" data-tip="Click to update">—</div></div>
+    <div class="hdiv"></div>
+    <div class="mkt"><div class="mkt-l">ACCOUNT</div><div class="mkt-v vgd" id="h-acct" onclick="showPg('settings')" data-tip="Click to update" style="cursor:pointer">—</div></div>
+    <div class="mkt"><div class="mkt-l">OPTIONS BP</div><div class="mkt-v vb" id="h-bp">—</div></div>
+    <div class="mkt"><div class="mkt-l">OPEN P&L</div><div class="mkt-v" id="h-pnl">—</div></div>
+    <div class="mkt"><div class="mkt-l">NET THETA/DAY</div><div class="mkt-v vg" id="h-theta">—</div></div>
+  </div>
+  <div class="bk-bar">
+    <div class="apl apl-ok" id="main-alert">⟳ LOADING</div>
+    <button class="bk-btn" onclick="manualBackup()" data-tip="Save backup now">💾 BACKUP</button>
+    <button class="bk-btn" onclick="openMo('mo-restore')" data-tip="Restore from backup">↺ RESTORE</button>
+    <div class="bk-ind" id="last-save">Never saved</div>
+    <div class="bk-ind" id="last-sync">Sync: Never</div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav class="nav">
+  <button class="nt on" onclick="showPg('dashboard')">⬛ DASHBOARD</button>
+  <button class="nt" onclick="showPg('positions')">📊 POSITIONS<div class="nb" id="nb-pos" style="display:none">2</div></button>
+  <button class="nt" onclick="showPg('wizard')">⚡ SMART CALCULATOR</button>
+  <button class="nt" onclick="showPg('planner')">📅 STAGGER PLANNER</button>
+  <button class="nt" onclick="showPg('history')">📋 TRADE HISTORY</button>
+  <button class="nt" onclick="showPg('settings')" style="margin-left:auto">⚙ SETTINGS</button>
+</nav>
+
+<!-- ═══════════════ DASHBOARD ═══════════════ -->
+<div class="pg on" id="pg-dashboard">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+    <div id="dash-alert" class="al al-a" style="margin-bottom:0;flex:1"><span class="ai">⚠</span><span id="dash-alert-txt">Click any price in the header to enter today's market data.</span></div>
+    <button class="btn b-sm" id="ai-analyze-btn" onclick="runAIAnalysis()" style="background:var(--pur-d);border:1px solid var(--pur);color:var(--pur2);flex-shrink:0">&#129302; AI Analysis</button>
+    <span id="ai-budget-display" style="font-size:11px;color:var(--gry);flex-shrink:0"></span>
+  </div>
+
+  <div class="g5" style="margin-bottom:12px" id="dash-stats">
+    <div class="st cgd"><div class="sl">Account Value</div><div class="sv vgd" id="d-acct">—</div><div class="ss" id="d-acct-s">Click to update in Settings</div></div>
+    <div class="st cg" style="cursor:pointer" onclick="openBPBreakdown()" data-tip="Click for BP breakdown"><div class="sl">Cash</div><div class="sv vg" id="d-cash">—</div><div class="ss">Broker Options BP: <span id="d-bp">—</span> · Est BP: <span id="d-bp-est">—</span> · Δ: <span id="d-bp-diff">—</span></div><div class="ss" style="margin-top:4px">App deployable BP: <span id="d-bp-app">—</span> <span style="color:var(--gry)">(after hedge reserve + ready tranche reserves)</span></div></div>
+    <div class="st cb"><div class="sl">Margin Available</div><div class="sv vb" id="d-margin">—</div><div class="ss">Maint req: <span id="d-maint">—</span></div></div>
+    <div class="st cg"><div class="sl">Open P&L (all positions)</div><div class="sv" id="d-pnl">—</div><div class="ss">Auto-calculated from positions</div></div>
+    <div class="st ca"><div class="sl">Monthly Income Goal</div><div class="sv va">$1,000</div><div class="ss"><span id="d-income-pct">—</span> of target collected</div><div class="pb"><div class="pf" id="d-income-bar" style="width:0%;background:var(--amb)"></div></div></div>
+  </div>
+
+  <div class="g2">
+    <div>
+      <div class="card">
+        <div class="ch"><span class="ct">Active Positions</span><button class="btn b-gh b-sm" onclick="showPg('positions')">View all →</button></div>
+        <div style="padding:0"><table class="tbl" id="dash-pos-tbl"><thead><tr><th>Position</th><th>P&L $</th><th>Status</th><th>DTE</th></tr></thead><tbody id="dash-pos-body"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="ch"><span class="ct">🛡 Hedge Protocol</span></div>
+        <div class="cb">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px" id="hedge-levels">
+            <div style="text-align:center;padding:8px 4px;background:var(--bg2);border-radius:3px;border:1px solid var(--grn-d)"><div style="font-size:16px">✅</div><div style="font-size:12px;color:var(--gry)">SAFE</div><div style="font-size:11px;color:var(--grn)">SPY>$688</div></div>
+            <div style="text-align:center;padding:8px 4px;background:var(--bg2);border-radius:3px;border:1px solid var(--b0)"><div style="font-size:16px">👁</div><div style="font-size:12px;color:var(--gry)">WATCH</div><div style="font-size:11px;color:var(--gry)">$680–$688</div></div>
+            <div style="text-align:center;padding:8px 4px;background:var(--bg2);border-radius:3px;border:1px solid var(--b0)"><div style="font-size:16px">⚠️</div><div style="font-size:12px;color:var(--gry)">HEDGE</div><div style="font-size:11px;color:var(--gry)">SPY $680</div></div>
+            <div style="text-align:center;padding:8px 4px;background:var(--bg2);border-radius:3px;border:1px solid var(--b0)"><div style="font-size:16px">🔴</div><div style="font-size:12px;color:var(--gry)">EMERGENCY</div><div style="font-size:11px;color:var(--gry)">SPY $668</div></div>
+          </div>
+          <div style="padding:8px 10px;background:var(--bg2);border-radius:3px;border-left:3px solid var(--grn);font-size:13px;color:var(--lgr);line-height:1.6" id="hedge-txt">XSP $650 Put active as crash insurance below $644.</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ch"><span class="ct">📅 Critical Dates</span></div>
+        <div style="padding:6px 12px 8px" id="dash-events"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ POSITIONS ═══════════════ -->
+<div class="pg" id="pg-positions">
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+    <div class="sh" style="margin-bottom:0;flex:1">All Positions — <span id="pos-date">Apr 26, 2026</span></div>
+    <button class="btn b-gh b-sm" onclick="openMo('mo-add-pos')">+ Add Position</button>
+    <button class="btn b-gh b-sm" onclick="showPg('wizard')" style="color:var(--gold);border-color:var(--gold-d)">⚡ Smart Calculator →</button>
+  </div>
+  <div class="al al-r" id="pos-urgent-alert" style="display:none"><span class="ai">🔴</span><span id="pos-urgent-txt"></span></div>
+  <div class="al al-b" style="margin-bottom:12px"><span class="ai">💡</span><div><strong>Diagonal Spread:</strong> SPY 680C Short + SPY 590C Long = NET +$3,521. These legs work together — never close one without the other.</div></div>
+
+  <div class="card" style="margin-bottom:8px">
+    <div style="overflow-x:auto;padding:0">
+      <table class="tbl" style="min-width:1100px" id="full-pos-tbl">
+        <thead><tr>
+          <th>Position</th><th>Type</th><th>Qty</th><th>Opened</th><th>Can Close</th>
+          <th>Expiry</th><th>DTE</th><th>Entry</th>
+          <th>Mark <span style="color:var(--blu);font-size:11px;font-style:italic">(edit)</span></th>
+          <th>Open P&L $</th><th>Open P&L %</th>
+          <th>Δ</th><th>Θ/day</th><th>IV%</th>
+          <th>Status</th><th>Action</th>
+        </tr></thead>
+        <tbody id="full-pos-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch">
+      <span class="ct">Portfolio Greeks <span style="color:var(--gry);font-size:12px;font-weight:400">(update from broker daily — click any value)</span></span>
+      <button class="btn b-gh b-sm" onclick="openMo('mo-update-greeks')">✏ Update Greeks</button>
+    </div>
+    <div class="cb">
+      <div class="g5">
+        <div class="st cb"><div class="sl" data-tip="Sum of all position deltas">Net Delta</div><div class="sv vb" id="g-delta">—</div><div class="ss" id="g-delta-s">Manual update</div></div>
+        <div class="st cp"><div class="sl" data-tip="Sum of all position gammas">Net Gamma</div><div class="sv vp" id="g-gamma">—</div><div class="ss" id="g-gamma-s">Manual update</div></div>
+        <div class="st cg"><div class="sl" data-tip="Daily income from time decay">Net Theta $/day</div><div class="sv vg" id="g-theta">—</div><div class="ss" id="g-theta-s">Auto-sums positions</div></div>
+        <div class="st ca"><div class="sl" data-tip="Sensitivity to VIX changes">Net Vega</div><div class="sv va" id="g-vega">—</div><div class="ss" id="g-vega-s">Manual update</div></div>
+        <div class="st cgd"><div class="sl">Last Updated</div><div class="sv vgd" id="g-updated" style="font-size:13px">Never</div><div class="ss">Update from broker</div></div>
+      </div>
+      <div class="al al-b" style="margin-top:10px;font-size:12px;padding:7px 10px">
+        <span class="ai" style="font-size:13px">ℹ</span>
+        <div>Greeks are pulled from your broker's position screen and entered manually once per day. There is no way to auto-calculate them without a live broker API connection. Theta auto-sums from your position entries. Delta/Gamma/Vega require broker data. Takes 30 seconds each morning.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ SMART CALCULATOR (WIZARD) ═══════════════ -->
+<div class="pg" id="pg-wizard">
+  <div class="sh">⚡ Smart Position Wizard — Guided trade analysis</div>
+
+  <!-- Wizard step indicator -->
+  <div class="wz-steps" id="wz-steps">
+    <div class="wz-step on" id="ws-1">1. INTENT</div>
+    <div class="wz-step" id="ws-2">2. RISK</div>
+    <div class="wz-step" id="ws-3">3. MARKET</div>
+    <div class="wz-step" id="ws-4">4. FIND STRIKE</div>
+    <div class="wz-step" id="ws-5">5. CONFIRM</div>
+  </div>
+
+  <!-- STEP 1: Intent -->
+  <div class="wz on" id="wz-1">
+    <div class="step-box">
+      <div class="step-q">What do you want to do?</div>
+      <div class="step-hint">I'll analyze your portfolio and the market to recommend the exact next move.</div>
+      <div class="risk-btns">
+        <div class="risk-btn" onclick="wzSetIntent('open')"><div class="rb-icon">📈</div><div class="rb-label">Open New Position</div><div class="rb-sub">Find the best new credit spread to open based on current market conditions</div></div>
+        <div class="risk-btn" onclick="wzSetIntent('analyze')"><div class="rb-icon">🔍</div><div class="rb-label">Analyze Existing</div><div class="rb-sub">Review current positions and get recommendations on what to close, hold, or hedge</div></div>
+        <div class="risk-btn" onclick="wzSetIntent('hedge')"><div class="rb-icon">🛡</div><div class="rb-label">Add a Hedge</div><div class="rb-sub">Find the right hedge trade based on current risk exposure and available cash</div></div>
+      </div>
+    </div>
+    <div class="al al-b" style="font-size:13px"><span class="ai">💡</span><div>The wizard reads your current positions, P&L, and market conditions automatically. You only need to look up one or two values from your broker's option chain.</div></div>
+  </div>
+
+  <!-- STEP 2: Risk appetite -->
+  <div class="wz" id="wz-2">
+    <div class="step-box">
+      <div class="step-q">What's your risk appetite for this trade?</div>
+      <div class="step-hint" id="wz2-context"></div>
+      <div class="risk-btns">
+        <div class="risk-btn" onclick="wzSetRisk('conservative')">
+          <div class="rb-icon">🐢</div>
+          <div class="rb-label">Conservative</div>
+          <div class="rb-sub">Delta 0.15–0.17 · 85%+ prob of profit · Less credit, more buffer · Best when market is uncertain</div>
+        </div>
+        <div class="risk-btn" onclick="wzSetRisk('moderate')">
+          <div class="rb-icon">⚖️</div>
+          <div class="rb-label">Moderate</div>
+          <div class="rb-sub">Delta 0.18–0.22 · 78–82% prob · Balanced credit vs protection · Recommended for your account</div>
+        </div>
+        <div class="risk-btn" onclick="wzSetRisk('aggressive')">
+          <div class="rb-icon">🦅</div>
+          <div class="rb-label">Aggressive</div>
+          <div class="rb-sub">Delta 0.24–0.28 · 72–76% prob · More credit, tighter buffer · Only if market is bullish and stable</div>
+        </div>
+      </div>
+    </div>
+    <button class="btn b-gh b-sm" onclick="wzBack()">← Back</button>
+  </div>
+
+  <!-- STEP 3: Market conditions -->
+  <div class="wz" id="wz-3">
+    <div class="step-box">
+      <div class="step-q" id="wz3-q">Quick market check</div>
+      <div class="step-hint" id="wz3-hint"></div>
+      <div class="g2">
+        <div class="fl"><label>Underlying to trade</label><select class="sel" id="wz-underlying" onchange="wzUpdateUnderlying()"><option value="SPY">SPY</option><option value="QQQ">QQQ</option><option value="IWM">IWM</option></select></div>
+        <div class="fl"><label>Target DTE (days to expiry)</label><select class="sel" id="wz-dte"><option value="30">30 DTE (shorter cycle)</option><option value="45" selected>45 DTE (recommended)</option><option value="60">60 DTE (more premium)</option></select></div>
+        <div class="fl"><label>Broker expiry override <span style="color:var(--gry);font-size:12px">(if broker shows different date)</span></label><input class="inp" id="wz-actual-expiry" type="date"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label id="wz-spot-lbl">SPY Current Price — auto-filled</label><input class="inp" id="wz-spot" type="number" step="0.01" placeholder="Auto-filled from header"></div>
+        <div class="fl"><label>VIX — auto-filled</label><input class="inp" id="wz-vix" type="number" step="0.01" placeholder="Auto-filled from header"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Spread Width</label><select class="sel" id="wz-width"><option value="5">$5 wide</option><option value="10" selected>$10 wide</option><option value="15">$15 wide</option><option value="20">$20 wide</option></select></div>
+        <div class="fl"><label>Max Contracts (based on BP)</label><input class="inp" id="wz-maxc" type="number" value="5" min="1" max="20"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn b-gh b-sm" onclick="wzBack()">← Back</button>
+      <button class="btn b-pri b-sm" onclick="wzStep3Next()">Continue →</button>
+    </div>
+  </div>
+
+  <!-- STEP 4: Find the strike -->
+  <div class="wz" id="wz-4">
+    <div class="step-box">
+      <div class="step-q">Find this exact strike on your broker</div>
+      <div id="wz4-instructions" class="find-strike-box"></div>
+    </div>
+    <div class="step-box">
+      <div class="step-q">Enter the values you found</div>
+      <div class="step-hint">Look up the strike suggested above on your broker's option chain for the <span id="wz4-expiry" style="color:var(--gold)">—</span> expiry. Enter what you see:</div>
+      <div class="ir3">
+        <div class="fl"><label>Short Put Strike ($) — you found</label><input class="inp" id="wz-ss" type="number" step="1" oninput="wzAutoLongStrike()"></div>
+        <div class="fl"><label>Short Put Delta (as shown, negative)</label><input class="inp" id="wz-sd" type="number" step="0.001" placeholder="-0.200"></div>
+        <div class="fl"><label>Short Put Bid ($)</label><input class="inp" id="wz-bid" type="number" step="0.01"></div>
+      </div>
+      <div class="ir3">
+        <div class="fl"><label>Short Put Ask ($)</label><input class="inp" id="wz-ask" type="number" step="0.01"></div>
+        <div class="fl"><label>Long Put Ask ($) <span style="color:var(--gry);font-size:12px">($<span id="wz4-long-hint">—</span> strike)</span></label><input class="inp" id="wz-la" type="number" step="0.01"></div>
+        <div class="fl"><label>Short Put IV% (optional)</label><input class="inp" id="wz-iv" type="number" step="0.1" placeholder="e.g. 21.0"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Short Put Theta $/day (optional)</label><input class="inp" id="wz-theta-in" type="number" step="0.01" placeholder="e.g. 1.20"></div>
+        <div class="fl"><label>Your Options Buying Power ($)</label><input class="inp" id="wz-bp" type="number" placeholder="4974"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn b-gh b-sm" onclick="wzBack()">← Back</button>
+      <button class="btn b-gld b-sm" onclick="wzCalculate()">⚡ ANALYZE & RECOMMEND →</button>
+    </div>
+  </div>
+
+  <!-- STEP 5: Full recommendation -->
+  <div class="wz" id="wz-5">
+    <div id="wz5-result"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn b-gh b-sm" onclick="wzBack()">← Adjust inputs</button>
+      <button class="btn b-grn b-sm" id="wz5-send-btn" onclick="wzSendToPlanner()" style="display:none">📅 Send to Stagger Planner</button>
+      <button class="btn b-gh b-sm" onclick="wzReset()">↺ New analysis</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ STAGGER PLANNER ═══════════════ -->
+<div class="pg" id="pg-planner">
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+    <div class="sh" style="margin-bottom:0;flex:1">Bi-Weekly Stagger Planner</div>
+    <button class="btn b-gld b-sm" onclick="showPg('wizard')">⚡ Smart Calculator to find strikes →</button>
+    <button class="btn b-gh b-sm" onclick="openMo('mo-add-tranche')">+ Manual Add</button>
+  </div>
+  <div id="planner-idle-msg" class="al al-a" style="display:none;margin-bottom:10px"><span class="ai">⚡</span><span>Loading...</span></div>
+  <div class="al al-b" style="margin-bottom:10px"><span class="ai">📌</span><div>Strikes are <strong>never pre-filled</strong> — use the Smart Calculator on your entry day. It sends results here automatically.</div></div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="ch" style="cursor:pointer" onclick="toggleWorkflow()"><span class="ct">📖 How to use Stagger Planner</span><span id="workflow-toggle" style="color:var(--gry);font-size:11px">▼ show</span></div>
+    <div id="workflow-panel" style="display:none">
+      <div class="cb" style="font-size:13px;line-height:1.9;color:var(--dgr)">
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px">
+          <span style="background:var(--blu-d);color:var(--blu);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">1</span>
+          <div><strong style="color:var(--wht)">Planner shows your schedule</strong> — rows like "B1 — May 8, 5× SPY" are <em>placeholders</em>. No strikes yet because we don't know market conditions that far ahead.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px">
+          <span style="background:var(--gold-d);color:var(--gold);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">2</span>
+          <div><strong style="color:var(--wht)">On entry day</strong> — open the <strong style="color:var(--gold)">⚡ Smart Calculator</strong>. Enter live SPY, VIX, and your broker's chain data. It tells you the exact strike for that day's conditions.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px">
+          <span style="background:var(--grn-d);color:var(--grn);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">3</span>
+          <div><strong style="color:var(--wht)">Click "Send to Stagger Planner"</strong> — app asks if you want to update B1 (yes) or add new. Choose the existing tranche. Strike fills in, status → <span style="color:var(--blu)">READY</span>.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px">
+          <span style="background:#1A1500;color:var(--amb);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">4</span>
+          <div><strong style="color:var(--wht)">Execute in Robinhood</strong> — place the actual trade using the exact details from the calculator.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px">
+          <span style="background:var(--grn-d);color:var(--grn);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">5</span>
+          <div><strong style="color:var(--wht)">Click "▶ Open"</strong> on the READY row — creates a live entry in your <strong style="color:var(--gold)">Positions tab</strong> with all the data pre-filled. Hold countdown starts automatically.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start;margin-bottom:6px">
+          <span style="background:var(--blu-d);color:var(--blu);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">6</span>
+          <div><strong style="color:var(--wht)">Monitor daily</strong> — position shows hold countdown, dynamic status (ON TRACK / CAN CLOSE / HEDGE ZONE), and P&L as you update marks each morning.</div>
+        </div>
+        <div style="display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start">
+          <span style="background:var(--pur-d);color:var(--pur);border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;flex-shrink:0">7</span>
+          <div><strong style="color:var(--wht)">When you close in Robinhood</strong> — go to <strong style="color:var(--gold)">Trade History → + Log Closed Trade</strong>, pick the position from the dropdown. It moves permanently to history with full P&L recorded.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="g4" style="margin-bottom:12px">
+    <div class="st cg"><div class="sl">Recommended next tranche</div><div class="sv vg" id="planner-rec-size">—</div><div class="ss" id="planner-rec-why">Calculating...</div></div>
+    <div class="st cb"><div class="sl">Deployable BP</div><div class="sv vb" id="planner-deployable">—</div><div class="ss" id="planner-bp-detail">After reserves</div></div>
+    <div class="st ca"><div class="sl">Margin in use</div><div class="sv va" id="planner-margin-used">—</div><div class="ss">Open credit spreads</div></div>
+    <div class="st cgd"><div class="sl">Hedge reserve</div><div class="sv vgd" id="planner-hedge-res">—</div><div class="ss" id="planner-hedge-res-pct">% of BP</div></div>
+  </div>
+  <div class="card">
+    <div class="ch"><span class="ct">Tranche Schedule</span></div>
+    <div style="overflow-x:auto;padding:0"><table class="tbl" style="min-width:900px" id="plan-tbl"><thead><tr><th>Tranche</th><th>Target Date</th><th>Size</th><th>Underlying</th><th>Strike (calculator fills this)</th><th>Expiry</th><th>Can Close</th><th>Credit</th><th>Status</th><th>Notes</th><th></th></tr></thead><tbody id="plan-body"></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="ch"><span class="ct">Income Projection <span style="color:var(--gry);font-size:12px;font-weight:400">(from your actual tranches)</span></span></div>
+    <div style="overflow-x:auto;padding:0"><table class="tbl"><thead><tr><th>Month/Expiry</th><th>Tranches</th><th>Tranche Credit</th><th>Position Credit</th><th>Combined</th><th>vs $<span id="proj-target">1,000</span>/mo</th></tr></thead>
+    <tbody id="proj-body"><tr><td colspan="6" style="text-align:center;color:var(--gry);padding:12px">Loading...</td></tr></tbody></table></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TRADE HISTORY ═══════════════ -->
+<div class="pg" id="pg-history">
+  <div style="display:flex;gap:8px;margin-bottom:12px;align-items:center;flex-wrap:wrap">
+    <div class="sh" style="margin-bottom:0;flex:1">Trade History & P&L Log</div>
+    <button class="btn b-grn b-sm" onclick="openCloseTradeModal()">+ Log Closed Trade</button>
+    <button class="btn b-gh b-sm" onclick="exportCSV()">↓ CSV</button>
+  </div>
+  <div class="g5" style="margin-bottom:12px">
+    <div class="st cgd"><div class="sl">YTD Realized P&L</div><div class="sv" id="h-ytd">$0</div><div class="ss">Closed trades only</div></div>
+    <div class="st cg"><div class="sl">Total Trades</div><div class="sv vg" id="h-total">0</div><div class="ss">All time</div></div>
+    <div class="st cb"><div class="sl">Win Rate</div><div class="sv vb" id="h-wr">—</div><div class="ss">Closed trades</div></div>
+    <div class="st ca"><div class="sl">Avg Win</div><div class="sv va" id="h-avgw">—</div><div class="ss">Per winning trade</div></div>
+    <div class="st cr"><div class="sl">Avg Loss</div><div class="sv vr" id="h-avgl">—</div><div class="ss">Per losing trade</div></div>
+  </div>
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch"><span class="ct">Monthly P&L Breakdown</span></div>
+    <div style="padding:0"><table class="tbl" id="monthly-tbl"><thead><tr><th>Month</th><th>Trades</th><th>Gross Credit</th><th>Realized P&L</th><th>Win Rate</th><th>vs $1K Target</th><th>YTD Running</th></tr></thead><tbody id="monthly-body"><tr><td colspan="7" style="text-align:center;color:var(--gry);padding:20px;font-size:13px">No closed trades yet. Log your first closed trade above.</td></tr></tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="ch"><span class="ct">All Trades</span></div>
+    <div style="overflow-x:auto;padding:0"><table class="tbl" style="min-width:900px"><thead><tr><th>Symbol</th><th>Type</th><th>Opened</th><th>Closed</th><th>Days</th><th>Qty</th><th>Entry $</th><th>Exit $</th><th>Realized P&L</th><th>P&L %</th><th>Month</th><th>Notes</th></tr></thead><tbody id="hist-body"></tbody></table></div>
+  </div>
+</div>
+
+<!-- ═══════════════ SETTINGS ═══════════════ -->
+<div class="pg" id="pg-settings">
+  <div class="sh">Settings & Account Configuration</div>
+  <div class="card" style="margin-bottom:10px;border-color:var(--pur-d)">
+    <div class="ch" style="background:var(--pur-d)"><span class="ct" style="color:var(--pur2)">🤖 Claude AI Setup — Optional ($5/month cap)</span></div>
+    <div class="cb">
+      <div class="al al-b" style="font-size:12px;padding:7px 10px;margin-bottom:10px"><span>ℹ</span><div>
+        <strong>To enable AI Analysis:</strong><br>
+        1. Go to <strong>console.anthropic.com</strong> → API Keys → Create Key<br>
+        2. Paste your key below. It stores in localStorage (never leaves your computer).<br>
+        3. Cost: ~$0.015 per analysis. Hard cap at $5/month tracked automatically.<br>
+        4. If no key is set, the AI button is disabled — all other features work normally.
+      </div></div>
+      <div class="ir2">
+        <div class="fl"><label>Anthropic API Key</label><input class="inp" id="s-api-key" type="password" placeholder="sk-ant-api03-..."></div>
+        <div class="fl" style="display:flex;align-items:flex-end">
+          <button class="btn b-pri b-blk" onclick="saveAPIKey()" style="margin-bottom:0">Save API Key</button>
+        </div>
+      </div>
+      <div id="api-key-status" style="font-size:12px;color:var(--gry);margin-top:6px"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:10px">
+    <div class="ch"><span class="ct">📅 Macro Calendar — Add Custom Events</span><button class="btn b-gh b-sm" onclick="addMacroEvent()">+ Add Event</button></div>
+    <div class="cb">
+      <div class="al al-b" style="font-size:11px;padding:7px 10px;margin-bottom:10px"><span>ℹ</span><div>Default calendar runs through Dec 2026 (FOMC, jobs, earnings, OpEx). Add custom events here — analyst days, dividends, personal reminders, 2027 dates. They appear in the Dashboard timeline and Stagger Planner entry analysis.</div></div>
+      <div class="ir3" id="macro-add-row">
+        <div class="fl"><label>Date</label><input class="inp" id="m-date" type="date"></div>
+        <div class="fl"><label>Label (e.g. FOMC, EARNINGS)</label><input class="inp" id="m-label" placeholder="CUSTOM"></div>
+        <div class="fl"><label>Description</label><input class="inp" id="m-txt" placeholder="What happens on this date"></div>
+      </div>
+      <button class="btn b-grn b-sm" onclick="addMacroEvent()" style="margin-bottom:12px">Add to Calendar</button>
+      <div id="user-macro-list" style="font-size:12px"></div>
+    </div>
+  </div>
+  <div class="al al-b" style="margin-bottom:12px"><span class="ai">ℹ</span><div><strong>How data is saved:</strong> All data is stored in your browser's localStorage — it persists between sessions on the same browser/device. Auto-backup runs every time you open the app. Manual backup exports a JSON file you can save anywhere. Restore from any of the last 5 auto-backups if something goes wrong.</div></div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><span class="ct">Market Data — Update Daily</span></div>
+      <div class="cb">
+        <div class="al al-g" style="font-size:12px;padding:7px 10px;margin-bottom:10px"><span>💡</span><div>You can also click any value in the header bar to update it inline. These drive all hedge alerts.</div></div>
+        <div class="ir2">
+          <div class="fl"><label>SPY Price ($)</label><input class="inp" id="s-spy" type="number" step="0.01"></div>
+          <div class="fl"><label>VIX</label><input class="inp" id="s-vix" type="number" step="0.01"></div>
+        </div>
+        <div class="ir2">
+          <div class="fl"><label>QQQ Price ($)</label><input class="inp" id="s-qqq" type="number" step="0.01"></div>
+          <div class="fl"><label>IWM Price ($)</label><input class="inp" id="s-iwm" type="number" step="0.01"></div>
+        </div>
+        <button class="btn b-pri b-blk" onclick="saveMkt()">Save Market Data</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ch"><span class="ct">Account Values — Update When Changed</span></div>
+      <div class="cb">
+        <div class="al al-b" style="font-size:12px;padding:7px 10px;margin-bottom:10px"><span>ℹ</span><div>Open P&L is auto-calculated from your position marks. Update Account Value, Cash, and Margin from your broker's account summary page.</div></div>
+        <div class="ir2">
+          <div class="fl"><label>Account Total Value ($)</label><input class="inp" id="s-acct" type="number" step="0.01"></div>
+          <div class="fl"><label>Cash ($)</label><input class="inp" id="s-cash" type="number" step="0.01"></div>
+        </div>
+        <div class="ir2">
+          <div class="fl"><label>Options Buying Power ($)</label><input class="inp" id="s-obp" type="number" step="0.01"></div>
+          <div class="fl"><label>Margin Available ($)</label><input class="inp" id="s-margin" type="number" step="0.01"></div>
+        </div>
+        <div class="ir2">
+          <div class="fl"><label>Maintenance Requirement ($)</label><input class="inp" id="s-maint" type="number" step="0.01"></div>
+          <div class="fl"><label>Monthly Income Target ($)</label><input class="inp" id="s-target" type="number" step="1"></div>
+        </div>
+        <div class="ir2"><div class="fl"><label>Min Hold Days</label><input class="inp" id="s-hold" type="number" step="1" placeholder="30"></div><div class="fl"><label>Profit-Taking Target %</label><input class="inp" id="s-profit-pct" type="number" step="1" placeholder="50"></div></div>
+        <div class="ir2"><div class="fl"><label>Max % per tranche</label><input class="inp" id="s-max-pct" type="number" step="1" placeholder="15"></div><div class="fl"><label>Hedge reserve %</label><input class="inp" id="s-hedge-res" type="number" step="1" placeholder="20"></div></div>
+        <div class="fl"><label>GitHub Username (for QR sync URL — e.g. ratan2026)</label><input class="inp" id="s-github-user" type="text" placeholder="yourusername"></div>
+        <button class="btn b-pri b-blk" onclick="saveAcct()">Save Account Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ch"><span class="ct">💾 Backup & Restore — Data Safety</span></div>
+    <div class="cb">
+      <div class="g2" style="margin-bottom:12px">
+        <div class="st cg"><div class="sl">Auto-backup</div><div class="sv vg">On every open</div><div class="ss">Last 5 sessions kept</div></div>
+        <div class="st cb"><div class="sl">Manual backup</div><div class="sv vb">JSON file download</div><div class="ss">Save anywhere you want</div></div>
+      </div>
+      <div class="al al-b" style="font-size:12px;padding:7px 10px;margin-bottom:12px"><span>📱</span><div>
+        <strong>Quick Sync (PC ↔ Mobile):</strong> Click “Download Sync File” and save it to Google Drive / iCloud / OneDrive. On your phone, open RHABOT and import that same file.
+        <div style="margin-top:6px;font-size:11px;color:var(--gry)">Last export: <span id="sync-last-export">Never</span> · Last import: <span id="sync-last-import">Never</span></div>
+      </div></div>
+      <div class="al al-g" style="font-size:12px;padding:7px 10px;margin-bottom:12px"><span>✅</span><div><strong>Calculator data is completely isolated from position data.</strong> Playing with the calculator NEVER modifies your positions. Only the "Send to Stagger Planner" button writes from calculator to planner, and positions are only modified when you explicitly click "Update Mark" or "Close Position".</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn b-grn" onclick="manualBackup()">💾 Download Sync File</button>
+        <button class="btn b-pri" onclick="generateQR()">📱 QR Code for Mobile</button>
+        <button class="btn b-pri" onclick="openMo('mo-restore')">↺ Restore from Backup</button>
+        <button class="btn b-gh" onclick="openMo('mo-import')">↑ Import JSON</button>
+        <button class="btn b-red" onclick="confirmReset()" style="margin-left:auto">⚠ Reset ALL Data</button>
+      </div>
+      <div style="margin-top:12px">
+        <div class="sh" style="margin-bottom:8px">Auto-backup history (last 5)</div>
+        <div id="backup-list" style="font-size:12px;color:var(--gry)">Loading...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- Quick edit -->
+<div class="mo" id="mo-qedit">
+  <div class="md" style="width:300px">
+    <div class="md-h"><span class="md-t" id="qe-title">Update</span><button class="md-x" onclick="closeMo('mo-qedit')">✕</button></div>
+    <div class="md-b">
+      <div class="fl"><label id="qe-label">Value</label><input class="inp" id="qe-inp" type="number" step="0.01"></div>
+    </div>
+    <div class="md-f"><button class="btn b-gh" onclick="closeMo('mo-qedit')">Cancel</button><button class="btn b-pri" onclick="saveQEdit()">Save</button></div>
+  </div>
+</div>
+
+<!-- Update portfolio greeks -->
+<div class="mo" id="mo-update-greeks">
+  <div class="md" style="width:420px">
+    <div class="md-h"><span class="md-t">Update Portfolio Greeks</span><button class="md-x" onclick="closeMo('mo-update-greeks')">✕</button></div>
+    <div class="md-b">
+      <div class="al al-b" style="font-size:12px;padding:7px 10px;margin-bottom:12px"><span>ℹ</span><div>Open your broker's positions page and find the total row or sum up each position's greeks. Update these once each morning after you enter prices.</div></div>
+      <div class="ir2">
+        <div class="fl"><label>Net Delta (sum of all positions)</label><input class="inp" id="gu-delta" type="number" step="0.01" placeholder="e.g. 5.03"></div>
+        <div class="fl"><label>Net Gamma</label><input class="inp" id="gu-gamma" type="number" step="0.01" placeholder="e.g. -1.53"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Net Theta ($/day total)</label><input class="inp" id="gu-theta" type="number" step="0.01" placeholder="e.g. 19.44"></div>
+        <div class="fl"><label>Net Vega</label><input class="inp" id="gu-vega" type="number" step="0.01" placeholder="e.g. 10.1"></div>
+      </div>
+    </div>
+    <div class="md-f">
+      <button class="btn b-gh" onclick="closeMo('mo-update-greeks')">Cancel</button>
+      <button class="btn b-grn" onclick="saveGreeks()">Save Greeks</button>
+    </div>
+  </div>
+</div>
+
+<!-- Log closed trade (with open position selector) -->
+<div class="mo" id="mo-close-trade">
+  <div class="md">
+    <div class="md-h"><span class="md-t">📋 Log Closed Trade</span><button class="md-x" onclick="closeMo('mo-close-trade')">✕</button></div>
+    <div class="md-b">
+      <div class="al al-g" style="font-size:12px;padding:7px 10px;margin-bottom:12px"><span>✅</span><div>Select an open position to auto-fill its entry data, OR fill in manually for any trade.</div></div>
+      <div class="fl"><label>Select Open Position (optional — auto-fills entry data)</label>
+        <select class="sel" id="ct-link" onchange="linkOpenPos()">
+          <option value="">— Manual entry —</option>
+        </select>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Symbol / Position Name</label><input class="inp" id="ct-sym" placeholder="SPY 670/660P Spread"></div>
+        <div class="fl"><label>Type</label>
+          <select class="sel" id="ct-type">
+            <option>Credit Spread</option><option>Debit Spread</option><option>Long Call</option>
+            <option>Short Call</option><option>Long Put</option><option>Iron Condor</option><option>Equity</option>
+          </select>
+        </div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Open Date</label><input class="inp" id="ct-open" type="date"></div>
+        <div class="fl"><label>Close Date</label><input class="inp" id="ct-close" type="date" value=""></div>
+      </div>
+      <div class="ir3">
+        <div class="fl"><label>Qty / Contracts</label><input class="inp" id="ct-qty" type="number" placeholder="10"></div>
+        <div class="fl"><label>Entry Credit / Price ($)</label><input class="inp" id="ct-entry" type="number" step="0.01" placeholder="1.21"></div>
+        <div class="fl"><label>Exit Cost / Price ($)</label><input class="inp" id="ct-exit" type="number" step="0.01" placeholder="0.60"></div>
+      </div>
+      <div class="fl"><label>Notes</label><input class="inp" id="ct-notes" placeholder="Closed at 50% profit, day 31"></div>
+      <div id="ct-linked-pos-id" style="display:none"></div>
+    </div>
+    <div class="md-f">
+      <button class="btn b-gh" onclick="closeMo('mo-close-trade')">Cancel</button>
+      <button class="btn b-grn" onclick="logClosedTrade()">✓ Log & Update Position</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add tranche modal -->
+<div class="mo" id="mo-add-tranche">
+  <div class="md" style="width:420px">
+    <div class="md-h"><span class="md-t">📅 Add Tranche</span><button class="md-x" onclick="closeMo('mo-add-tranche')">✕</button></div>
+    <div class="md-b">
+      <div class="ir2">
+        <div class="fl"><label>Label</label><input class="inp" id="tr-lbl" placeholder="B1"></div>
+        <div class="fl"><label>Target Open Date</label><input class="inp" id="tr-date" type="date"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Underlying</label><select class="sel" id="tr-und"><option>SPY</option><option>QQQ</option><option>IWM</option></select></div>
+        <div class="fl"><label>Size (contracts)</label><input class="inp" id="tr-size" type="number" value="5"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Strike (from calculator)</label><input class="inp" id="tr-strike" placeholder="Use Calculator →"></div>
+        <div class="fl"><label>Expiry</label><input class="inp" id="tr-exp" placeholder="Jun 20, 2026"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Credit per spread ($)</label><input class="inp" id="tr-cred" type="number" step="0.01"></div>
+        <div class="fl"><label>Notes</label><input class="inp" id="tr-notes" placeholder="After FOMC"></div>
+      </div>
+    </div>
+    <div class="md-f"><button class="btn b-gh" onclick="closeMo('mo-add-tranche')">Cancel</button><button class="btn b-grn" onclick="addTranche()">Add</button></div>
+  </div>
+</div>
+
+<!-- Restore modal -->
+<div class="mo" id="mo-restore">
+  <div class="md" style="width:500px">
+    <div class="md-h"><span class="md-t">↺ Restore from Backup</span><button class="md-x" onclick="closeMo('mo-restore')">✕</button></div>
+    <div class="md-b">
+      <div class="al al-a" style="margin-bottom:12px"><span class="ai">⚠</span><div>Restoring will replace ALL current data. Your current state will first be saved as "pre-restore backup" automatically.</div></div>
+      <div id="restore-list"></div>
+    </div>
+    <div class="md-f"><button class="btn b-gh" onclick="closeMo('mo-restore')">Cancel</button></div>
+  </div>
+</div>
+
+<!-- Import modal -->
+<div class="mo" id="mo-import">
+  <div class="md" style="width:400px">
+    <div class="md-h"><span class="md-t">↑ Import JSON Backup</span><button class="md-x" onclick="closeMo('mo-import')">✕</button></div>
+    <div class="md-b">
+      <div class="al al-b" style="margin-bottom:10px"><span class="ai">📄</span><div><strong>Tip:</strong> On mobile, import the sync file you saved in Drive/iCloud/OneDrive.</div></div>
+      <div class="fl" style="margin-bottom:10px">
+        <label>Import from file (recommended)</label>
+        <input class="inp" id="import-file" type="file" accept=".json,application/json" onchange="importJSONFile(this.files && this.files[0])">
+      </div>
+      <div class="fl"><label>Paste your JSON backup here</label><textarea class="inp" id="import-txt" rows="8" style="font-size:12px;resize:vertical" placeholder='{"market":{"spy":713.94...}'></textarea></div>
+    </div>
+    <div class="md-f"><button class="btn b-gh" onclick="closeMo('mo-import')">Cancel</button><button class="btn b-grn" onclick="importJSON()">Import & Restore</button></div>
+  </div>
+</div>
+
+<!-- BP breakdown modal -->
+<div class="mo" id="mo-bp-breakdown">
+  <div class="md" style="max-width:980px">
+    <div class="md-h"><span class="md-t">Options BP Breakdown (Estimate)</span><button class="md-x" onclick="closeMo('mo-bp-breakdown')">✕</button></div>
+    <div class="md-b" id="bp-breakdown-body">
+      <div style="color:var(--gry)">Loading…</div>
+    </div>
+    <div class="md-f"><button class="btn b-gh" onclick="closeMo('mo-bp-breakdown')">Close</button></div>
+  </div>
+</div>
+
+<!-- Add position modal -->
+<div class="mo" id="mo-add-pos">
+  <div class="md">
+    <div class="md-h"><span class="md-t">+ Add Position</span><button class="md-x" onclick="closeMo('mo-add-pos')">✕</button></div>
+    <div class="md-b">
+      <div class="ir2">
+        <div class="fl"><label>Name</label><input class="inp" id="ap-name" placeholder="SPY 670/660P Spread"></div>
+        <div class="fl"><label>Sub / Description</label><input class="inp" id="ap-sub" placeholder="10 contracts — Core income"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Type</label><select class="sel" id="ap-type"><option>Credit Spread</option><option>Debit Spread</option><option>Long Call</option><option>Short Call</option><option>Long Put</option><option>Diagonal</option><option>Iron Condor</option><option>Equity</option></select></div>
+        <div class="fl"><label>Qty</label><input class="inp" id="ap-qty" placeholder="-10 or +1"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Opened</label><input class="inp" id="ap-opened" type="date"></div>
+        <div class="fl"><label>Expiry Date</label><input class="inp" id="ap-expiry" type="date"></div>
+      </div>
+      <div class="ir3">
+        <div class="fl"><label>Avg Entry</label><input class="inp" id="ap-entry" placeholder="$1.21"></div>
+        <div class="fl"><label>Current Mark</label><input class="inp" id="ap-mark" type="number" step="0.01"></div>
+        <div class="fl"><label>Open P&L ($)</label><input class="inp" id="ap-pnl" type="number" step="1" placeholder="38"></div>
+      </div>
+      <div class="ir3">
+        <div class="fl"><label>Delta</label><input class="inp" id="ap-delta" type="number" step="0.01"></div>
+        <div class="fl"><label>Theta $/day</label><input class="inp" id="ap-theta" type="number" step="0.01"></div>
+        <div class="fl"><label>IV%</label><input class="inp" id="ap-iv" type="number" step="0.1"></div>
+      </div>
+      <div class="ir2">
+        <div class="fl"><label>Status</label><select class="sel" id="ap-status"><option value="safe">Safe / On track</option><option value="watch">Watch / Moderate</option><option value="urgent">Urgent / Close now</option><option value="hold">Hold (hedge/long)</option></select></div>
+        <div class="fl"><label>Action Note</label><input class="inp" id="ap-action" placeholder="Hold → close at 50% profit"></div>
+      </div>
+    </div>
+    <div class="md-f"><button class="btn b-gh" onclick="closeMo('mo-add-pos')">Cancel</button><button class="btn b-grn" onclick="addPosition()">Add Position</button></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA LAYER — completely isolated from UI
+// ═══════════════════════════════════════════
+const STORE_KEY = 'rhabot2026_v2';
+const BACKUP_KEY = 'rhabot2026_backups';
+const CALC_KEY = 'rhabot2026_calc'; // calculator state ALWAYS separate
+const SYNC_META_KEY = 'rhabot2026_sync_meta_v1';
+
+const defaultPositions = [
+  {id:'p1',name:'SPY 670/660P Credit Spread',sub:'10 contracts — Core income',type:'Credit Spread',qty:'-10',opened:'2026-04-17',openedLabel:'Apr 17/22',canClose:'May 17/22',expiryDate:'2026-06-18',expiry:'Jun 18, 2026',avgEntry:'$1.21',mark:1.16,openPnl:38,openPnlPct:3.15,delta:35.74,gamma:-1.20,theta:9.44,vega:-90.74,iv:21.0,status:'safe',statusLabel:'✅ ON TRACK',action:'Hold → close at 50% profit May 17'},
+  {id:'p2',name:'SPY Diagonal (680C Short / 590C Long)',sub:'NET +$3,521 combined — Manage May 8',type:'Diagonal',qty:'-1/+1',opened:'2026-04-01',openedLabel:'Apr 1 / Mar 27',canClose:'May 1 / Apr 26',expiryDate:'2026-05-08',expiry:'May 8 / Jun 18',avgEntry:'$5.80/$63.00',mark:null,openPnl:3521,openPnlPct:49.6,delta:5.03,gamma:-0.52,theta:10.66,vega:13.65,iv:31.0,status:'watch',statusLabel:'⚠ MANAGE MAY 8',action:'Net profitable. Close both legs together on May 8.'},
+  {id:'p3',name:'SPY Put Debit Spread',sub:'⚠ 80% gone — CLOSE NOW (Apr 23 expired)',type:'Debit Spread',qty:'+1',opened:'2026-03-24',openedLabel:'Mar 24',canClose:'Apr 23 ✅',expiryDate:'2026-06-18',expiry:'Jun 18, 2026',avgEntry:'$8.65',mark:1.72,openPnl:-693,openPnlPct:-80.12,delta:-5.31,gamma:0.14,theta:-3.85,vega:22.44,iv:27.0,status:'urgent',statusLabel:'🔴 CLOSE TODAY',action:'Sell for $172. XSP hedge replaces this protection.'},
+  {id:'p4',name:'ITA Stock (30 shares)',sub:'⚠ No premium income — SELL NOW (Apr 23 expired)',type:'Equity',qty:'30sh',opened:'2026-03-24',openedLabel:'Mar 24',canClose:'Apr 23 ✅',expiryDate:null,expiry:'No expiry',avgEntry:'$222.50',mark:214.76,openPnl:-232,openPnlPct:-3.48,delta:30,gamma:0,theta:0,vega:0,iv:28.7,status:'urgent',statusLabel:'🔴 SELL TODAY',action:'Sell → redeploy $6,442 to income spreads.'},
+  {id:'p5',name:'XSP 6/18 $650 Put',sub:'🛡 Crash hedge — HOLD to Jun 18',type:'Long Put',qty:'+1',opened:'2026-04-15',openedLabel:'Apr 15',canClose:'May 15',expiryDate:'2026-06-18',expiry:'Jun 18, 2026',avgEntry:'$5.80',mark:4.25,openPnl:-155,openPnlPct:-26.72,delta:-12.28,gamma:0.31,theta:-11.32,vega:56.44,iv:23.6,status:'hold',statusLabel:'✅ HOLD (insurance)',action:'Hold to Jun 18. Protects below SPY $644.'},
+];
+
+const defaultTranches = [
+  {id:'t1',label:'A1 — CURRENT',targetDate:'Apr 17–22',size:10,underlying:'SPY',strike:'670/660P Jun 18 ($1.21 avg)',expiry:'Jun 18, 2026',canClose:'May 17–22',credit:1.21,totalCredit:1210,status:'open',notes:'Core income. Hold → close May 17 at 50% profit.'},
+  {id:'t2',label:'B1 — NEXT',targetDate:'May 8',size:5,underlying:'SPY',strike:'Use Smart Calculator on May 8',expiry:'Jun 20, 2026',canClose:'Jun 7',credit:null,totalCredit:null,status:'pending',notes:'After FOMC May 6-7. Min $0.90 credit.'},
+  {id:'t3',label:'B2 — NEXT',targetDate:'May 8',size:4,underlying:'QQQ',strike:'Use Smart Calculator on May 8',expiry:'Jun 20, 2026',canClose:'Jun 7',credit:null,totalCredit:null,status:'pending',notes:'Same session as B1.'},
+  {id:'t4',label:'B3 — NEXT',targetDate:'May 19–22',size:3,underlying:'IWM',strike:'Use Smart Calculator on May 19',expiry:'Jul 18, 2026',canClose:'Jun 18',credit:null,totalCredit:null,status:'pending',notes:'After NVDA earnings May 20.'},
+];
+
+const defaultState = {
+  market:{spy:null,vix:null,qqq:null,iwm:null},
+  macroEvents:[],
+  account:{value:26598.49,cash:11441.89,optionsBP:4974.75,marginAvail:8507.61,maintReq:20295.90,monthlyTarget:1000,holdDays:30,profitTargetPct:50,maxTranchePct:15,hedgeReservePct:20},
+  greeks:{delta:null,gamma:null,theta:null,vega:null,updated:null},
+  positions: defaultPositions,
+  tranches: defaultTranches,
+  trades:[],
+};
+
+// SAFE load — never corrupt on bad data
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return JSON.parse(JSON.stringify(defaultState));
+    const s = JSON.parse(raw);
+    // Merge missing keys
+    if (!s.market) s.market = JSON.parse(JSON.stringify(defaultState.market));
+    if (!s.account) s.account = JSON.parse(JSON.stringify(defaultState.account));
+    if (!s.greeks) s.greeks = defaultState.greeks;
+    if (!s.positions) s.positions = JSON.parse(JSON.stringify(defaultPositions));
+    if (!s.tranches) s.tranches = defaultTranches;
+    if (!s.trades) s.trades = [];
+    if (!s.account.maintReq) s.account.maintReq = 20285.90;
+    if (!s.macroEvents) s.macroEvents = [];
+    if (!s.account.holdDays) s.account.holdDays = 30;
+    if (!s.account.profitTargetPct) s.account.profitTargetPct = 50;
+    if (!s.account.maxTranchePct) s.account.maxTranchePct = 15;
+    if (!s.account.hedgeReservePct) s.account.hedgeReservePct = 20;
+    return s;
+  } catch(e) { console.error('State load error:', e); return JSON.parse(JSON.stringify(defaultState)); }
+}
+
+let S = loadState();
+
+// SAVE — positions and account only; calculator state is always in CALC_KEY
+function save() {
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(S));
+    const ts = new Date().toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    const el = document.getElementById('last-save');
+    if (el) el.textContent = 'Saved ' + ts;
+  } catch(e) { console.error('Save error:', e); }
+}
+
+// AUTO BACKUP (on every open, keep last 5)
+function autoBackup() {
+  try {
+    const backups = JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]');
+    backups.unshift({ts: new Date().toISOString(), label: 'Auto: ' + new Date().toLocaleString(), data: JSON.stringify(S)});
+    while (backups.length > 5) backups.pop();
+    localStorage.setItem(BACKUP_KEY, JSON.stringify(backups));
+  } catch(e) {}
+}
+
+// MANUAL BACKUP (downloads JSON file)
+function manualBackup() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  // "Sync-friendly" filename for Drive/iCloud/OneDrive
+  const ts = new Date();
+  const stamp = ts.toISOString().replace(/[:.]/g,'-').slice(0,19); // 2026-04-27T15-32-10
+  a.download = 'RHABOT2026_SYNC_' + stamp + '.json';
+  a.click();
+  markSyncMeta('export');
+  // Also store in auto-backup
+  const backups = JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]');
+  backups.unshift({ts:new Date().toISOString(), label:'Manual: ' + new Date().toLocaleString(), data:JSON.stringify(S)});
+  while(backups.length > 5) backups.pop();
+  localStorage.setItem(BACKUP_KEY, JSON.stringify(backups));
+  refreshBackupList();
+}
+
+function getSyncMeta(){
+  try { return JSON.parse(localStorage.getItem(SYNC_META_KEY) || '{}') || {}; }
+  catch(e){ return {}; }
+}
+function markSyncMeta(action){
+  try{
+    const m = getSyncMeta();
+    const now = new Date().toISOString();
+    if(action === 'export') m.lastExport = now;
+    if(action === 'import') m.lastImport = now;
+    localStorage.setItem(SYNC_META_KEY, JSON.stringify(m));
+    updateSyncUI();
+  }catch(e){}
+}
+function fmtSync(ts){
+  try{
+    if(!ts) return 'Never';
+    const d = new Date(ts);
+    if(isNaN(d)) return 'Never';
+    return d.toLocaleString();
+  }catch(e){ return 'Never'; }
+}
+function updateSyncUI(){
+  const m = getSyncMeta();
+  el2('sync-last-export', fmtSync(m.lastExport));
+  el2('sync-last-import', fmtSync(m.lastImport));
+  // Header indicator: last known sync action time
+  const last = m.lastImport || m.lastExport;
+  const ind = document.getElementById('last-sync');
+  if(ind){
+    ind.textContent = last ? ('Sync: ' + fmtSync(last)) : 'Sync: Never';
+  }
+}
+
+function refreshBackupList() {
+  const backups = JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]');
+  const el = document.getElementById('backup-list');
+  const rl = document.getElementById('restore-list');
+  const html = backups.length === 0 ? '<div style="color:var(--gry)">No backups yet — backup now!</div>' :
+    backups.map((b,i) => `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--b0)">
+      <span style="flex:1;color:var(--lgr)">${b.label}</span>
+      <button class="btn b-gh b-sm" onclick="restoreBackup(${i})">Restore</button>
+    </div>`).join('');
+  if (el) el.innerHTML = html;
+  if (rl) rl.innerHTML = html;
+}
+
+function restoreBackup(idx) {
+  const backups = JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]');
+  if (!backups[idx]) return;
+  if (!confirm('Restore this backup? Current data will be saved first as a new backup.')) return;
+  manualBackup(); // save current first
+  try {
+    S = JSON.parse(backups[idx].data);
+    save(); closeMo('mo-restore'); init();
+    alert('✅ Restored successfully!');
+  } catch(e) { alert('Error restoring: ' + e.message); }
+}
+
+function importJSON() {
+  try {
+    const txt = document.getElementById('import-txt').value.trim();
+    const parsed = JSON.parse(txt);
+    if (!parsed.positions || !parsed.account) throw new Error('Invalid backup format');
+    manualBackup();
+    S = parsed;
+    save(); closeMo('mo-import'); init();
+    markSyncMeta('import');
+    alert('✅ Imported successfully!');
+  } catch(e) { alert('Import error: ' + e.message); }
+}
+
+function importJSONFile(file){
+  try{
+    if(!file) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try{
+        const txt = String(r.result||'').trim();
+        const parsed = JSON.parse(txt);
+        if (!parsed.positions || !parsed.account) throw new Error('Invalid backup format');
+        manualBackup();
+        S = parsed;
+        save(); closeMo('mo-import'); init();
+        markSyncMeta('import');
+        alert('✅ Imported successfully!');
+      }catch(e){ alert('Import error: ' + e.message); }
+    };
+    r.readAsText(file);
+  }catch(e){ alert('Import error: ' + e.message); }
+}
+
+function confirmReset() {
+  if (!confirm('⚠ Reset ALL data? Current state will be backed up first.')) return;
+  if (!confirm('FINAL CONFIRMATION: Delete all positions, trades, and settings?')) return;
+  manualBackup();
+  S = JSON.parse(JSON.stringify(defaultState));
+  save(); init();
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function showPg(id) {
+  document.querySelectorAll('.pg').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.nt').forEach(t => t.classList.remove('on'));
+  document.getElementById('pg-' + id).classList.add('on');
+  const pgOrder = ['dashboard','positions','wizard','planner','history','settings'];
+  const idx = pgOrder.indexOf(id);
+  if (idx >= 0) document.querySelectorAll('.nt')[idx].classList.add('on');
+  if (id === 'dashboard') renderDash();
+  if (id === 'positions') renderPos();
+  if (id === 'planner') renderPlan();
+  if (id === 'history') renderHistory();
+  if (id === 'wizard') { wzReset(); wzFillFromMarket(); }
+  if (id === 'settings') { prefillSettings(); refreshBackupList(); }
+}
+
+// ═══════════════════════════════════════════
+// HEADER & ALERTS
+// ═══════════════════════════════════════════
+function updateHeader() {
+  const m = S.market, a = S.account;
+  const fmt = (v, p='$') => v != null ? p + parseFloat(v).toFixed(2) : '—';
+  el('h-spy').textContent = m.spy ? '$' + m.spy.toFixed(2) : '—';
+  el('h-vix').textContent = m.vix ? m.vix.toFixed(2) : '—';
+  el('h-qqq').textContent = m.qqq ? '$' + m.qqq.toFixed(2) : '—';
+  el('h-iwm').textContent = m.iwm ? '$' + m.iwm.toFixed(2) : '—';
+  el('h-acct').textContent = a.value ? '$' + a.value.toLocaleString('en',{maximumFractionDigits:0}) : '—';
+  el('h-bp').textContent = a.optionsBP ? '$' + a.optionsBP.toLocaleString('en',{maximumFractionDigits:0}) : '—';
+
+  // Auto-calc open P&L from positions
+  const totalPnl = S.positions.reduce((s,p) => s + (p.openPnl||0), 0);
+  const pnlEl = el('h-pnl');
+  pnlEl.textContent = (totalPnl >= 0 ? '+' : '') + '$' + Math.abs(totalPnl).toLocaleString('en',{maximumFractionDigits:0});
+  pnlEl.style.color = totalPnl >= 0 ? 'var(--grn)' : 'var(--red)';
+
+  // Auto-calc net theta from positions
+  const netTheta = S.positions.reduce((s,p) => s + (p.theta||0), 0);
+  el('h-theta').textContent = (netTheta >= 0 ? '+' : '') + '$' + Math.abs(netTheta).toFixed(0) + '/day';
+
+  // Hedge alert
+  const spy = m.spy;
+  const alertEl = el('main-alert');
+  const dashTxt = el('dash-alert-txt');
+  const dashAl = el('dash-alert');
+  if (!spy) {
+    alertEl.className = 'apl apl-w'; alertEl.textContent = '⚠ ENTER PRICES';
+    if (dashAl) { dashAl.className = 'al al-a'; dashTxt.textContent = 'Click any value in the header to update today\'s market prices. Hedge alerts are inactive until prices are entered.'; }
+  } else if (spy < 668) {
+    alertEl.className = 'apl apl-h'; alertEl.textContent = '🔴 EMERGENCY';
+    if (dashAl) { dashAl.className = 'al al-r'; dashTxt.innerHTML = '<strong style="color:var(--red)">EMERGENCY: SPY below $668</strong> — buy 2× SPY $640 puts immediately (~$400–600). XSP 650P also active.'; }
+  } else if (spy < 680) {
+    alertEl.className = 'apl apl-h'; alertEl.textContent = '🔴 HEDGE NOW';
+    if (dashAl) { dashAl.className = 'al al-r'; dashTxt.innerHTML = '<strong style="color:var(--red)">HEDGE TRIGGER:</strong> SPY at $680 — sell 5× SPY Jun18 $730C/buy $740C for ~$350 credit. Do this now.'; }
+  } else if (spy < 688) {
+    alertEl.className = 'apl apl-w'; alertEl.textContent = '⚠ WATCH $680–$688';
+    if (dashAl) { dashAl.className = 'al al-a'; dashTxt.textContent = 'Watch zone: SPY approaching $680 hedge trigger. Check short put delta twice daily. Prepare iron condor order.'; }
+  } else {
+    alertEl.className = 'apl apl-ok'; alertEl.textContent = `✓ SAFE — SPY $${spy.toFixed(2)}`;
+    if (dashAl) { dashAl.className = 'al al-g'; dashTxt.textContent = `SPY at $${spy.toFixed(2)} — all put credit spread positions comfortable. $${(spy-670).toFixed(2)} above short strike. Theta working.`; }
+  }
+
+  // Dashboard stats
+  const dPnl = el('d-pnl');
+  if (dPnl) { dPnl.textContent = (totalPnl>=0?'+':'')+' $'+Math.abs(totalPnl).toLocaleString(); dPnl.className = 'sv '+(totalPnl>=0?'vg':'vr'); }
+  el2('d-acct', a.value ? '$'+a.value.toLocaleString('en',{maximumFractionDigits:0}) : '—');
+  el2('d-cash', a.cash ? '$'+a.cash.toLocaleString('en',{maximumFractionDigits:0}) : '—');
+  el2('d-bp', a.optionsBP ? '$'+a.optionsBP.toLocaleString('en',{maximumFractionDigits:0}) : '—');
+
+  // App deployable BP = broker Options BP minus hedge reserve minus margin reserved for READY tranches
+  try{
+    const bp = a.optionsBP || 0;
+    const hrPct = a.hedgeReservePct || 20;
+    const hRes = Math.max(1500, bp * hrPct / 100);
+    const readyMargin = (S.tranches||[]).filter(t=>t.status==='ready'&&t.credit&&t.size).reduce((s,t)=>{
+      const w=10, c=t.credit||1;
+      return s+(w-c)*100*(t.size||1);
+    },0);
+    const deployable = Math.max(0, bp - hRes - readyMargin);
+    el2('d-bp-app', bp ? '$'+deployable.toLocaleString('en',{maximumFractionDigits:0}) : '—');
+  }catch(e){ el2('d-bp-app','—'); }
+
+  // Estimated Options BP (model): account value minus estimated margin used by open positions.
+  try{
+    const est = estimateOptionsBPFromPositions();
+    if(est && typeof est.estBP === 'number'){
+      el2('d-bp-est', '$'+est.estBP.toLocaleString('en',{maximumFractionDigits:0}));
+      const broker = a.optionsBP || 0;
+      if(broker){
+        const diff = est.estBP - broker;
+        const diffStr = (diff>=0?'+':'-')+'$'+Math.abs(diff).toLocaleString('en',{maximumFractionDigits:0});
+        const e = document.getElementById('d-bp-diff');
+        if(e){
+          e.textContent = diffStr;
+          e.style.color = Math.abs(diff) <= Math.max(250, broker*0.05) ? 'var(--grn)' : 'var(--amb)';
+        }
+      } else {
+        el2('d-bp-diff','—');
+      }
+    } else {
+      el2('d-bp-est','—'); el2('d-bp-diff','—');
+    }
+  }catch(e){ el2('d-bp-est','—'); el2('d-bp-diff','—'); }
+
+  el2('d-margin', a.marginAvail ? '$'+a.marginAvail.toLocaleString('en',{maximumFractionDigits:0}) : '—');
+  el2('d-maint', a.maintReq ? '$'+a.maintReq.toLocaleString('en',{maximumFractionDigits:0}) : '—');
+
+  // Income progress
+  const creditCollected = S.positions.filter(p=>p.type==='Credit Spread').reduce((s,p)=>{
+    const qty = Math.abs(parseInt(p.qty)||0);
+    const entry = parseFloat(p.avgEntry?.replace('$','')||0);
+    return s + entry*100*qty;
+  },0);
+  const target = a.monthlyTarget || 1000;
+  const pct = Math.min(100, (creditCollected/target*100));
+  el2('d-income-pct', `$${creditCollected.toFixed(0)} / $${target}`);
+  const bar = el('d-income-bar');
+  if (bar) bar.style.width = pct + '%';
+
+  // Badge
+  const urgent = S.positions.filter(p=>{ const _ds=calcPositionStatus(p); return _ds.cls==='br'; }).length;
+  const nb = el('nb-pos');
+  if (nb) { nb.textContent = urgent; nb.style.display = urgent > 0 ? 'block' : 'none'; }
+}
+
+function el(id) { return document.getElementById(id); }
+function el2(id, val) { const e = document.getElementById(id); if(e) e.textContent = val; }
+
+function parseQty(qty){
+  if(qty == null) return 0;
+  const s = String(qty).trim();
+  // Handles "-10", "+3", "10", "-1/+1"
+  const m = s.match(/-?\d+/g);
+  if(!m || !m.length) return 0;
+  // For combos like -1/+1, treat as ONE spread: use max abs leg.
+  if(m.length > 1) return Math.max(...m.map(x=>Math.abs(parseInt(x)||0)));
+  return Math.abs(parseInt(m[0])||0);
+}
+
+function parseCreditFromAvgEntry(avgEntry){
+  if(!avgEntry) return null;
+  const s = String(avgEntry);
+  // For things like "$1.21" or "$5.80/$63.00" (diagonal), take first numeric token
+  const m = s.match(/(\d+(\.\d+)?)/);
+  if(!m) return null;
+  const v = parseFloat(m[1]);
+  return isNaN(v) ? null : v;
+}
+
+function parseSpreadWidthFromName(name){
+  if(!name) return null;
+  const n = String(name).toUpperCase();
+  // Match "670/660P" or "730/740C"
+  const m = n.match(/(\d{2,5})\s*\/\s*(\d{2,5})\s*[PC]/);
+  if(!m) return null;
+  const a = parseInt(m[1]), b = parseInt(m[2]);
+  if(isNaN(a) || isNaN(b)) return null;
+  return Math.abs(a-b);
+}
+
+function parseTwoNumbers(s){
+  if(s == null) return [];
+  const m = String(s).match(/(\d+(?:\.\d+)?)/g);
+  if(!m) return [];
+  return m.map(x=>parseFloat(x)).filter(x=>!isNaN(x));
+}
+
+function parseDiagonalWidthFromName(name){
+  if(!name) return null;
+  // Example: "SPY Diagonal (680C Short / 590C Long)"
+  const nums = parseTwoNumbers(String(name));
+  // Heuristic: take the first two strike-like numbers (>= 50)
+  const strikes = nums.filter(x=>x>=50 && x<=10000);
+  if(strikes.length < 2) return null;
+  return Math.abs(strikes[0]-strikes[1]);
+}
+
+function estimateMarginUsedByPosition(p){
+  if(!p || p.status === 'closed') return 0;
+  const t = (p.type || '').toLowerCase();
+  const qty = parseQty(p.qty);
+  if(qty <= 0) return 0;
+
+  // Credit spreads: margin ≈ (width - credit) * 100 * contracts
+  if(t.includes('credit spread')){
+    const width = parseSpreadWidthFromName(p.name) ?? 10;
+    const credit = parseCreditFromAvgEntry(p.avgEntry) ?? 1.00;
+    const per = Math.max(0, (width - credit) * 100);
+    return per * qty;
+  }
+
+  // Debit spreads & long options: cash tied up ≈ debit * 100 * contracts
+  if(t.includes('debit spread') || t.includes('long call') || t.includes('long put')){
+    // Prefer current mark (more accurate than entry for tied-up capital)
+    const debit = (typeof p.mark === 'number' && !isNaN(p.mark)) ? p.mark : (parseCreditFromAvgEntry(p.avgEntry));
+    if(debit == null) return 0;
+    return Math.max(0, debit) * 100 * qty;
+  }
+
+  // Diagonal: broker BP treatment varies. We use a conservative "risk capital" estimate:
+  // - If we can parse 2 strikes, width * 100 * contracts is a worst-case bound.
+  // - If avgEntry contains 2 prices (short/long), compute net debit too.
+  // - Use the larger of (width risk) and (net debit).
+  if(t.includes('diagonal')){
+    const width = parseDiagonalWidthFromName(p.name) ?? 0;
+    const prices = parseTwoNumbers(p.avgEntry);
+    let netDebit = null;
+    if(prices.length >= 2){
+      // Convention in this app's default diagonal example: "$short/$long"
+      const shortPx = prices[0];
+      const longPx = prices[1];
+      netDebit = Math.max(0, (longPx - shortPx) * 100 * qty);
+    } else {
+      const maybe = parseCreditFromAvgEntry(p.avgEntry) ?? (typeof p.mark === 'number' ? p.mark : null);
+      if(maybe != null) netDebit = Math.max(0, maybe) * 100 * qty;
+    }
+    const widthRisk = width > 0 ? width * 100 * qty : 0;
+    // Diagonals are usually margined far closer to net debit than full strike width.
+    // Prefer net debit when available to avoid massively overestimating BP usage.
+    return (netDebit != null) ? netDebit : widthRisk;
+  }
+
+  // Iron condor: treat as two spreads; if we can parse one width, use it, else assume 10-wide
+  if(t.includes('iron condor')){
+    const width = parseSpreadWidthFromName(p.name) ?? 10;
+    // very rough: assume one side is the binding side; use width-credit
+    const credit = parseCreditFromAvgEntry(p.avgEntry) ?? 1.00;
+    const per = Math.max(0, (width - credit) * 100);
+    return per * qty;
+  }
+
+  // Equity: very rough "cash tied" approximation (helps if you track equities here).
+  // Note: broker BP rules for stocks can vary (marginable vs not), so this is just alignment guidance.
+  if(t.includes('equity')){
+    const px = (typeof p.mark === 'number' && !isNaN(p.mark)) ? p.mark : null;
+    if(px == null) return 0;
+    return Math.max(0, px) * qty;
+  }
+
+  // Other types: we can't reliably infer broker BP impact without live prices/rules.
+  return 0;
+}
+
+function estimateBPUsedDetail(p){
+  if(!p || p.status === 'closed') return {used:0, method:'', note:''};
+  const t = (p.type || '').toLowerCase();
+  const qty = parseQty(p.qty);
+  if(qty <= 0) return {used:0, method:'', note:''};
+
+  if(t.includes('credit spread')){
+    const width = parseSpreadWidthFromName(p.name) ?? 10;
+    const credit = parseCreditFromAvgEntry(p.avgEntry) ?? 1.00;
+    const per = Math.max(0, (width - credit) * 100);
+    return {used: per*qty, method:`Credit spread: (${width} - ${credit.toFixed(2)})×100×${qty}`, note: width ? '' : 'Width assumed 10'};
+  }
+
+  if(t.includes('debit spread') || t.includes('long call') || t.includes('long put')){
+    const hasMark = (typeof p.mark === 'number' && !isNaN(p.mark));
+    const debit = hasMark ? p.mark : parseCreditFromAvgEntry(p.avgEntry);
+    if(debit == null) return {used:0, method:'Debit/long: mark×100×contracts', note:'No mark (or avgEntry) found'};
+    return {used: Math.max(0,debit)*100*qty, method:`Debit/long: ${debit.toFixed(2)}×100×${qty}`, note: hasMark ? 'Using mark' : 'Using avgEntry fallback'};
+  }
+
+  if(t.includes('diagonal')){
+    const prices = parseTwoNumbers(p.avgEntry);
+    let netDebit = null;
+    if(prices.length >= 2){
+      const shortPx = prices[0];
+      const longPx = prices[1];
+      netDebit = Math.max(0, (longPx - shortPx) * 100 * qty);
+      return {used: netDebit, method:`Diagonal: (long-short)×100×${qty}`, note:`${longPx.toFixed(2)}-${shortPx.toFixed(2)}`};
+    }
+    const maybe = parseCreditFromAvgEntry(p.avgEntry) ?? (typeof p.mark === 'number' ? p.mark : null);
+    if(maybe != null){
+      netDebit = Math.max(0, maybe) * 100 * qty;
+      return {used: netDebit, method:`Diagonal: debit×100×${qty}`, note:'Net debit assumed'};
+    }
+    const width = parseDiagonalWidthFromName(p.name);
+    const widthRisk = width ? width*100*qty : 0;
+    return {used: widthRisk, method:`Diagonal: width×100×${qty}`, note: width ? 'Used width fallback' : 'No strikes parsed'};
+  }
+
+  if(t.includes('iron condor')){
+    const width = parseSpreadWidthFromName(p.name) ?? 10;
+    const credit = parseCreditFromAvgEntry(p.avgEntry) ?? 1.00;
+    const per = Math.max(0, (width - credit) * 100);
+    return {used: per*qty, method:`Condor: (${width} - ${credit.toFixed(2)})×100×${qty}`, note:'Worst-side estimate'};
+  }
+
+  if(t.includes('equity')){
+    const px = (typeof p.mark === 'number' && !isNaN(p.mark)) ? p.mark : null;
+    if(px == null) return {used:0, method:'Equity: mark×shares', note:'No mark set'};
+    return {used: Math.max(0,px)*qty, method:`Equity: ${px.toFixed(2)}×${qty}`, note:'Broker may margin stocks'};
+  }
+
+  return {used:0, method:'Not modeled', note:'Type not included in estimator'};
+}
+
+function estimateOptionsBPFromPositions(){
+  const a = S.account || {};
+  const acct = typeof a.value === 'number' ? a.value : parseFloat(a.value);
+  if(!acct || isNaN(acct)) return null;
+  const used = (S.positions||[]).reduce((s,p)=>s + estimateMarginUsedByPosition(p), 0);
+  const estBP = Math.max(0, acct - used);
+  return { estBP, usedMargin: used, acctValue: acct };
+}
+
+function openBPBreakdown(){
+  renderBPBreakdown();
+  openMo('mo-bp-breakdown');
+}
+
+function renderBPBreakdown(){
+  const box = el('bp-breakdown-body');
+  if(!box) return;
+  const a = S.account || {};
+  const brokerBP = a.optionsBP || 0;
+  const est = estimateOptionsBPFromPositions();
+  const acct = (est && est.acctValue) ? est.acctValue : (a.value||0);
+  const used = (est && typeof est.usedMargin === 'number') ? est.usedMargin : 0;
+  const estBP = (est && typeof est.estBP === 'number') ? est.estBP : 0;
+  const diff = brokerBP ? (estBP - brokerBP) : null;
+
+  const rows = (S.positions||[])
+    .filter(p=>p.status!=='closed')
+    .map(p=>{
+      const d = estimateBPUsedDetail(p);
+      return {...d, p};
+    })
+    .filter(r=>r.used > 0)
+    .sort((x,y)=>y.used-x.used);
+
+  const top = `<div class="al al-b" style="margin-bottom:10px"><span class="ai">ℹ</span><div>
+    <strong>Estimated Options BP (model)</strong> = Account Value − Estimated capital used by open positions.<br>
+    This is an alignment check against your broker BP (it will not match perfectly for all broker rules).
+  </div></div>`;
+
+  const summary = `<div class="g4" style="margin-bottom:10px">
+    <div class="st cgd"><div class="sl">Account Value</div><div class="sv vgd">$${(acct||0).toLocaleString('en',{maximumFractionDigits:0})}</div><div class="ss">From Settings</div></div>
+    <div class="st ca"><div class="sl">Est capital used</div><div class="sv va">$${(used||0).toLocaleString('en',{maximumFractionDigits:0})}</div><div class="ss">From positions model</div></div>
+    <div class="st cg"><div class="sl">Est Options BP</div><div class="sv vg">$${(estBP||0).toLocaleString('en',{maximumFractionDigits:0})}</div><div class="ss">Acct − used</div></div>
+    <div class="st cb"><div class="sl">Broker Options BP</div><div class="sv vb">${brokerBP?'$'+brokerBP.toLocaleString('en',{maximumFractionDigits:0}):'—'}</div><div class="ss">Manual input</div></div>
+  </div>`;
+
+  const delta = diff==null ? '' : `<div class="al al-g" style="margin-bottom:10px"><span class="ai">Δ</span><div>
+    Est − Broker = <strong>${diff>=0?'+':'-'}$${Math.abs(diff).toLocaleString('en',{maximumFractionDigits:0})}</strong>
+  </div></div>`;
+
+  const tbl = rows.length ? `
+    <div style="overflow-x:auto">
+      <table class="tbl" style="min-width:800px">
+        <thead><tr><th>Position</th><th>Type</th><th>Qty</th><th>Est used</th><th>Method</th><th>Note</th></tr></thead>
+        <tbody>
+          ${rows.map(r=>`
+            <tr>
+              <td class="vw"><div class="pn" style="max-width:240px">${r.p.name||'—'}</div><div class="ps">${r.p.sub||''}</div></td>
+              <td class="vgr">${r.p.type||'—'}</td>
+              <td class="vgr">${r.p.qty||'—'}</td>
+              <td class="va" style="font-family:var(--fm);font-weight:700">$${r.used.toLocaleString('en',{maximumFractionDigits:0})}</td>
+              <td class="vgr" style="font-size:11px">${r.method}</td>
+              <td class="vgr" style="font-size:11px">${r.note||'—'}</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  ` : `<div style="color:var(--gry);text-align:center;padding:14px">No modeled positions found for BP estimate.</div>`;
+
+  box.innerHTML = top + summary + delta + tbl;
+}
+
+// ═══════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════
+setInterval(() => {
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+  document.title = `RHABOT 2026 | ${t}`;
+}, 1000);
+
+// ═══════════════════════════════════════════
+// QUICK EDIT
+// ═══════════════════════════════════════════
+let _qeKey = null;
+function qEdit(key) {
+  _qeKey = key;
+  const labels = {spy:'SPY Price',vix:'VIX',qqq:'QQQ Price',iwm:'IWM Price'};
+  el('qe-title').textContent = 'Update ' + labels[key];
+  el('qe-label').textContent = labels[key];
+  const inp = el('qe-inp');
+  inp.value = S.market[key] || '';
+  inp.step = key === 'vix' ? '0.01' : '0.01';
+  openMo('mo-qedit');
+  setTimeout(() => inp.focus(), 100);
+}
+function saveQEdit() {
+  const v = parseFloat(el('qe-inp').value);
+  if (!isNaN(v) && _qeKey) {
+    S.market[_qeKey] = v;
+    save(); updateHeader(); closeMo('mo-qedit');
+    wzFillFromMarket(); renderDash();
+  }
+}
+el('qe-inp').addEventListener('keydown', e => { if(e.key==='Enter') saveQEdit(); });
+
+// ═══════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════
+function prefillSettings() {
+  const m = S.market, a = S.account;
+  const fld = (id, v) => { const e = el(id); if(e && v!=null) e.value = v; };
+  fld('s-spy',m.spy); fld('s-vix',m.vix); fld('s-qqq',m.qqq); fld('s-iwm',m.iwm);
+  fld('s-acct',a.value); fld('s-cash',a.cash); fld('s-obp',a.optionsBP);
+  fld('s-margin',a.marginAvail); fld('s-maint',a.maintReq); fld('s-target',a.monthlyTarget);
+  fld('s-hold',a.holdDays||30); fld('s-profit-pct',a.profitTargetPct||50);
+  renderUserMacroList();
+  fld('s-max-pct',a.maxTranchePct||15); fld('s-hedge-res',a.hedgeReservePct||20);
+  fld('s-github-user',a.githubUser||'');
+}
+function saveMkt() {
+  ['spy','vix','qqq','iwm'].forEach(k => {
+    const v = parseFloat(el('s-'+k).value);
+    if (!isNaN(v)) S.market[k] = v;
+  });
+  save(); updateHeader(); wzFillFromMarket(); renderDash();
+  showNotice('✅ Market data saved');
+}
+function saveAcct() {
+  const map = {acct:'value',cash:'cash',obp:'optionsBP',margin:'marginAvail',maint:'maintReq',target:'monthlyTarget','hold':'holdDays','profit-pct':'profitTargetPct','max-pct':'maxTranchePct','hedge-res':'hedgeReservePct','github-user':'githubUser'};
+  Object.entries(map).forEach(([id,key]) => {
+    const v = parseFloat(el('s-'+id).value);
+    if (!isNaN(v)) S.account[key] = v;
+  });
+  save(); updateHeader();
+  showNotice('✅ Account settings saved');
+}
+function showNotice(msg) {
+  const n = document.createElement('div');
+  n.textContent = msg;
+  n.style.cssText='position:fixed;bottom:20px;right:20px;background:var(--grn-d);border:1px solid var(--grn);color:var(--grn2);padding:8px 16px;border-radius:4px;font-family:var(--fh);font-size:14px;z-index:9000;transition:opacity .5s';
+  document.body.appendChild(n);
+  setTimeout(() => { n.style.opacity='0'; setTimeout(() => n.remove(), 500); }, 2000);
+}
+
+// ═══════════════════════════════════════════
+// DTE
+// ═══════════════════════════════════════════
+function getDTE(dateStr) {
+  if (!dateStr) return '—';
+  const diff = Math.round((new Date(dateStr) - new Date()) / 86400000);
+  return diff >= 0 ? diff : '<span style="color:var(--red)">EXPIRED</span>';
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD EVENTS
+// ═══════════════════════════════════════════
+const EVENTS = [
+  {date:'Apr 26',label:'TODAY',txt:'Review positions. Close debit spread + ITA tomorrow.',color:'var(--gold)'},
+  {date:'Apr 28 Mon',label:'ACTION',txt:'<strong>CLOSE:</strong> Debit spread (recover $172) + ITA stock (recover ~$6,442). Both expired.',color:'var(--red)'},
+  {date:'Apr 29',label:'WATCH',txt:'MSFT + META after close. ~16% of QQQ. Monitor SPY.',color:'var(--amb)'},
+  {date:'Apr 30',label:'WATCH',txt:'AAPL + AMZN after close. ~15% QQQ. DO NOT open QQQ/IWM spreads.',color:'var(--amb)'},
+  {date:'May 1',label:'DATA',txt:'April Jobs report 8:30 AM ET. SPY mover ±1-2%.',color:'var(--blu)'},
+  {date:'May 6–7',label:'FOMC',txt:'Fed rate decision May 7 2PM. Hawkish = bad for IWM.',color:'var(--pur)'},
+  {date:'May 8',label:'CRITICAL',txt:'<strong>SPY 680C SHORT EXPIRES.</strong> Execute diagonal plan. Then enter QQQ + IWM spreads.',color:'var(--red)'},
+  {date:'May 17',label:'CLOSE',txt:'First 9 SPY credit spreads: 30-day hold expires. Close at 50%+ profit.',color:'var(--grn)'},
+  {date:'Jun 11',label:'DEADLINE',txt:'<strong>HARD CLOSE</strong> everything. 1 week before Jun 18. No exceptions.',color:'var(--red)'},
+];
+
+function renderDash() {
+  renderHedgeProtocol();
+  const evEl = el('dash-events');
+  if (evEl) {
+    const evts = buildEvents();
+    const today2 = new Date(); today2.setHours(0,0,0,0);
+    const vis = evts.filter(e=>e.date>=today2||e.date.toDateString()===today2.toDateString()).slice(0,8);
+    if(!vis.length){evEl.innerHTML='<div class="ti"><div class="td-txt" style="color:var(--gry)">No upcoming events in the next 90 days.</div></div>';return;}
+    evEl.innerHTML = vis.map(e => {
+      const isTdy=e.date.toDateString()===today2.toDateString();
+      const dAway=Math.round((e.date-today2)/86400000);
+      const dStr=isTdy?'TODAY':dAway===1?'TOMORROW':e.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})+(dAway>1?' ('+dAway+'d)':'');
+      return '<div class="ti"><div class="td-dot" style="background:'+e.color+'"></div><div class="td-date" style="color:'+(isTdy?'var(--gold)':'')+'">'+ dStr+'</div><div class="td-txt"><span class="bdg" style="background:'+e.color+'18;color:'+e.color+';border:1px solid '+e.color+'44;margin-right:5px">'+e.label+'</span>'+e.txt+'</div></div>';
+    }).join('');
+  }
+
+  const posBody = el('dash-pos-body');
+  if (posBody) {
+    if (S.positions.length === 0) {
+      posBody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:var(--gry)">No open positions. Use Smart Calculator to find next trade.</td></tr>';
+    } else {
+      posBody.innerHTML = S.positions.map(p => {
+        const pC = p.openPnl >= 0 ? 'vg' : 'vr';
+        const dynStatus = calcPositionStatus(p);
+        const sC = dynStatus.cls;
+        const dte = getDTE(p.expiryDate);
+        return `<tr><td><div class="pn">${p.name}</div><div class="ps">${p.sub}</div></td><td class="${pC}" style="font-family:var(--fm)">${p.openPnl>=0?'+':''}$${Math.abs(p.openPnl).toLocaleString()}</td><td><span class="bdg ${sC}">${dynStatus.label}</span></td><td class="vgr">${dte}</td></tr>`;
+      }).join('');
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// POSITIONS
+// ═══════════════════════════════════════════
+
+// ─── DYNAMIC POSITION STATUS CALCULATOR ─────────────────────────────────────
+// Called every render — never relies on stored statusLabel
+function calcPositionStatus(p) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const spy = S.market.spy;
+  const hold = S.account.holdDays || 30;
+  const profPct = S.account.profitTargetPct || 50;
+
+  // Hard overrides for special positions
+  if (p.type === 'Long Put (hedge)' || p.type === 'Long Put') {
+    return {label:'✅ HOLD (hedge)', cls:'bg', action: p.action};
+  }
+  if (p.type === 'Equity') {
+    const od = p.opened ? new Date(p.opened) : null;
+    const canClose = od ? new Date(od.getTime() + hold*86400000) : null;
+    const past = canClose && canClose <= today;
+    return {
+      label: past ? '🔴 SELL — redeploy' : '⏳ HOLD '+(canClose?Math.max(0,Math.round((canClose-today)/86400000))+'d left':''),
+      cls: past ? 'br' : 'ba',
+      action: p.action
+    };
+  }
+
+  // Diagonal spread — special case
+  if (p.type === 'Diagonal') {
+    const exp = p.expiryDate ? new Date(p.expiryDate) : null;
+    const dteVal = exp ? Math.round((exp-today)/86400000) : null;
+    if (dteVal !== null && dteVal <= 14) {
+      return {label:'🔴 CLOSE SOON — <14 DTE', cls:'br',
+        action:'Close both legs together. Net position +$3,521. See Analysis tab.'};
+    }
+    if (dteVal !== null && dteVal <= 21) {
+      return {label:'⚠ MANAGE — <21 DTE', cls:'ba',
+        action:'Close or roll before assignment risk increases. See Analysis tab.'};
+    }
+    return {label:'⚠ MONITOR diagonal', cls:'ba', action: p.action};
+  }
+
+  // Credit spreads — the main logic
+  if (p.type === 'Credit Spread') {
+    const od = p.opened ? new Date(p.opened) : null;
+    const canCloseDate = od ? new Date(od.getTime() + hold*86400000) : null;
+    const holdExpired = canCloseDate && canCloseDate <= today;
+    const daysLeft = canCloseDate ? Math.max(0, Math.round((canCloseDate-today)/86400000)) : null;
+
+    // Parse short strike from position name for hedge check
+    const strikeMatch = p.name.match(/(\d{3,4})\//);
+    const shortStrike = strikeMatch ? parseInt(strikeMatch[1]) : null;
+    const nearStrike = spy && shortStrike && spy < shortStrike + 8;
+
+    // Expiry checks
+    const exp = p.expiryDate ? new Date(p.expiryDate) : null;
+    const dteVal = exp ? Math.round((exp-today)/86400000) : null;
+
+    // P&L checks
+    const entry = parseFloat(p.avgEntry?.replace('$','')) || 0;
+    const contracts = Math.abs(parseInt(p.qty) || 1);
+    const maxCredit = entry * 100 * contracts;
+    const profitTarget = maxCredit * profPct / 100;
+    const currentPnl = p.openPnl || 0;
+    const atProfitTarget = currentPnl >= profitTarget && profitTarget > 0;
+    const atLoss = entry > 0 && p.mark > entry * 2; // mark > 2x credit = 100%+ loss
+
+    // Priority order: most urgent first
+    if (dteVal !== null && dteVal <= 7) {
+      return {label:'🔴 EXPIRY WEEK — CLOSE NOW', cls:'br',
+        action:'Close immediately. Gamma risk is extreme in final week.'};
+    }
+    if (dteVal !== null && dteVal <= 21) {
+      if (holdExpired) {
+        return {label:'⚠ <21 DTE — close soon', cls:'ba',
+          action:'Hold expired AND DTE < 21. Close at next good opportunity.'};
+      }
+      return {label:'⚠ <21 DTE — monitor gamma', cls:'ba',
+        action:'DTE getting short. Hold still in effect — watch closely.'};
+    }
+    if (nearStrike) {
+      return {label:'⚠ HEDGE ZONE', cls:'ba',
+        action:'SPY near short strike. Prepare iron condor hedge. See Dashboard.'};
+    }
+    if (holdExpired && atProfitTarget) {
+      return {label:'✅ TAKE PROFIT NOW', cls:'bg',
+        action:'Hold expired AND at '+profPct+'% profit target. Close for $'+currentPnl.toLocaleString()+'.'};
+    }
+    if (holdExpired) {
+      return {label:'✅ CAN CLOSE (hold expired)', cls:'bg',
+        action:'30-day hold expired. Check if at '+profPct+'% profit target ($'+profitTarget.toFixed(0)+'). Close if yes.'};
+    }
+    if (atLoss) {
+      return {label:'🔴 AT LOSS — review', cls:'br',
+        action:'Spread mark > 2× credit received. Consider rolling or closing to cut loss.'};
+    }
+    if (daysLeft !== null) {
+      return {label:'⏳ HOLDING — '+daysLeft+'d to close', cls:'ba',
+        action:'Hold rule: '+daysLeft+' more days until eligible to close. Target: $'+profitTarget.toFixed(0)+'.'};
+    }
+    return {label:'✅ ON TRACK', cls:'bg', action: p.action};
+  }
+
+  // Default fallback
+  return {label: p.statusLabel || '—', cls:'bgr', action: p.action};
+}
+
+function renderPos() {
+  const urgents = S.positions.filter(p => calcPositionStatus(p).cls === 'br');
+  const ua = el('pos-urgent-alert');
+  if (ua) {
+    if (urgents.length > 0) {
+      ua.style.display = 'flex';
+      el('pos-urgent-txt').innerHTML = '<strong style="color:var(--red)">'+urgents.length+' position(s) need immediate attention:</strong> '+urgents.map(p=>p.name+' — '+calcPositionStatus(p).label).join(' | ');
+    } else { ua.style.display = 'none'; }
+  }
+
+  const body = el('full-pos-body');
+  if (!body) return;
+  body.innerHTML = S.positions.map(p => {
+    const pC = p.openPnl >= 0 ? 'vg' : 'vr';
+    const _ds = calcPositionStatus(p);   // always dynamic — never use p.statusLabel
+    const sC  = _ds.cls;
+    const tC  = p.theta > 0 ? 'vg' : 'vr';
+    const rowC = _ds.cls === 'br' ? 'tr-urgent' : '';
+    const markCell = p.mark != null ? `<input class="inp" type="number" step="0.01" value="${p.mark}" onchange="updateMark('${p.id}',this.value)" style="width:72px;padding:3px 6px;font-size:13px">` : '<span class="vgr" style="font-size:11px">Multi-leg</span>';
+    return `<tr class="${rowC}">
+      <td><div class="pn">${p.name}</div><div class="ps" style="max-width:160px">${p.sub}</div></td>
+      <td><span class="bdg bgr" style="font-size:11px">${p.type}</span></td>
+      <td class="vw">${p.qty}</td>
+      <td class="vgr" style="font-size:11px">${p.openedLabel||p.opened}</td>
+      <td style="font-size:11px;color:${p.status==='urgent'?'var(--red)':'var(--grn)'}">${p.canClose}</td>
+      <td class="vgr" style="font-size:11px">${p.expiry}</td>
+      <td>${getDTE(p.expiryDate)}</td>
+      <td class="vgr" style="font-size:11px">${p.avgEntry}</td>
+      <td>${markCell}</td>
+      <td class="${pC}" style="font-family:var(--fm)">${p.openPnl>=0?'+':''}$${Math.abs(p.openPnl).toLocaleString()}</td>
+      <td class="${pC}">${p.openPnl>=0?'+':''}${p.openPnlPct.toFixed(1)}%</td>
+      <td class="${p.delta>0?'vg':'vr'}" style="font-size:12px">${p.delta?.toFixed(2)||'—'}</td>
+      <td class="${tC}" style="font-size:12px">${p.theta!=null?(p.theta>0?'+':'')+p.theta.toFixed(2):'—'}</td>
+      <td class="va" style="font-size:12px">${p.iv!=null?p.iv.toFixed(1)+'%':'—'}</td>
+      <td><span class="bdg ${_ds.cls}">${_ds.label}</span></td>
+      <td style="font-size:11px;color:var(--cyn2);max-width:130px;line-height:1.4">${_ds.action}</td>
+    </tr>`;
+  }).join('');
+
+  // Portfolio greeks
+  const g = S.greeks;
+  el2('g-delta', g.delta != null ? (g.delta > 0 ? '+' : '') + g.delta.toFixed(2) : '—');
+  el2('g-gamma', g.gamma != null ? (g.gamma > 0 ? '+' : '') + g.gamma.toFixed(2) : '—');
+  // Theta auto-sum from positions
+  const autoTheta = S.positions.reduce((s,p) => s+(p.theta||0), 0);
+  el2('g-theta', (autoTheta >= 0 ? '+' : '') + '$' + autoTheta.toFixed(2) + '/day');
+  el2('g-vega', g.vega != null ? (g.vega > 0 ? '+' : '') + g.vega.toFixed(2) : '—');
+  el2('g-updated', g.updated ? new Date(g.updated).toLocaleDateString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}) : 'Never');
+  el2('g-theta-s', 'Auto-sum: ' + autoTheta.toFixed(2) + '/day');
+}
+
+function updateMark(id, val) {
+  const pos = S.positions.find(p => p.id === id);
+  if (!pos) return;
+  const newMark = parseFloat(val);
+  if (isNaN(newMark)) return;
+  pos.mark = newMark;
+  if (pos.type === 'Credit Spread') {
+    const entry = parseFloat(pos.avgEntry.replace('$',''));
+    const contracts = Math.abs(parseInt(pos.qty)||1);
+    pos.openPnl = Math.round((entry - newMark) * 100 * contracts);
+    pos.openPnlPct = (entry - newMark) / entry * 100;
+  } else if (pos.type === 'Long Put' || pos.type === 'Debit Spread') {
+    const entry = parseFloat(pos.avgEntry.replace('$',''));
+    pos.openPnl = Math.round((newMark - entry) * 100);
+    pos.openPnlPct = (newMark - entry) / entry * 100;
+  } else if (pos.type === 'Equity') {
+    const entry = parseFloat(pos.avgEntry.replace('$',''));
+    const qty = parseInt(pos.qty) || 30;
+    pos.openPnl = Math.round((newMark - entry) * qty);
+    pos.openPnlPct = (newMark - entry) / entry * 100;
+  }
+  save(); updateHeader();
+}
+
+function saveGreeks() {
+  const g = S.greeks;
+  const v = (id) => { const x = parseFloat(el(id).value); return isNaN(x) ? null : x; };
+  g.delta = v('gu-delta'); g.gamma = v('gu-gamma');
+  g.theta = v('gu-theta'); g.vega = v('gu-vega');
+  g.updated = new Date().toISOString();
+  save(); closeMo('mo-update-greeks'); renderPos();
+  showNotice('✅ Greeks updated');
+}
+
+function addPosition() {
+  const pos = {
+    id: 'p' + Date.now(),
+    name: el('ap-name').value || 'New Position',
+    sub: el('ap-sub').value || '',
+    type: el('ap-type').value,
+    qty: el('ap-qty').value || '1',
+    opened: el('ap-opened').value,
+    openedLabel: el('ap-opened').value ? new Date(el('ap-opened').value).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—',
+    canClose: '30 days from open',
+    expiryDate: el('ap-expiry').value || null,
+    expiry: el('ap-expiry').value ? new Date(el('ap-expiry').value).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'No expiry',
+    avgEntry: '$' + (el('ap-entry').value || '0'),
+    mark: parseFloat(el('ap-mark').value) || null,
+    openPnl: parseInt(el('ap-pnl').value) || 0,
+    openPnlPct: 0,
+    delta: parseFloat(el('ap-delta').value) || 0,
+    theta: parseFloat(el('ap-theta').value) || 0,
+    iv: parseFloat(el('ap-iv').value) || null,
+    status: el('ap-status').value,
+    statusLabel: {safe:'✅ ON TRACK',watch:'⚠ MONITOR',urgent:'🔴 ACTION NEEDED',hold:'✅ HOLD'}[el('ap-status').value] || '—',
+    action: el('ap-action').value || '',
+  };
+  S.positions.push(pos);
+  save(); closeMo('mo-add-pos'); renderPos(); updateHeader();
+  showNotice('✅ Position added');
+}
+
+// ═══════════════════════════════════════════
+// SMART WIZARD
+// ═══════════════════════════════════════════
+let WZ = {intent:null, risk:null, underlying:'SPY', dte:45, width:10, spot:null, vix:null, maxC:5};
+
+function wzReset() {
+  WZ = {intent:null, risk:null, underlying:'SPY', dte:45, width:10, spot:null, vix:null, maxC:5};
+  document.querySelectorAll('.wz').forEach(w => w.classList.remove('on'));
+  document.querySelectorAll('.wz-step').forEach((s,i) => { s.classList.remove('on','done'); if(i===0) s.classList.add('on'); });
+  el('wz-1').classList.add('on');
+  document.querySelectorAll('.risk-btn').forEach(b => b.classList.remove('sel'));
+  el('wz5-send-btn').style.display = 'none';
+}
+
+function wzSetStep(n) {
+  document.querySelectorAll('.wz').forEach(w => w.classList.remove('on'));
+  el('wz-' + n).classList.add('on');
+  document.querySelectorAll('.wz-step').forEach((s,i) => {
+    s.classList.remove('on','done');
+    if (i + 1 === n) s.classList.add('on');
+    else if (i + 1 < n) s.classList.add('done');
+  });
+}
+
+function wzBack() {
+  const steps = ['wz-1','wz-2','wz-3','wz-4','wz-5'];
+  const cur = steps.findIndex(s => el(s) && el(s).classList.contains('on'));
+  if (cur > 0) wzSetStep(cur);
+}
+
+function wzSetIntent(intent) {
+  WZ.intent = intent;
+  document.querySelectorAll('#wz-1 .risk-btn').forEach(b => b.classList.remove('sel'));
+  event.currentTarget.classList.add('sel');
+
+  if (intent === 'analyze') {
+    wzAnalyzeExisting(); return;
+  }
+
+  // Show risk step with context
+  const ctx = {
+    open: `You have ${S.positions.filter(p=>p.status==='safe').length} healthy positions. Monthly credit collected so far: $${S.positions.filter(p=>p.type==='Credit Spread').reduce((s,p)=>s+parseFloat(p.avgEntry?.replace('$','')||0)*100*Math.abs(parseInt(p.qty)||0),0).toFixed(0)}. Target: $${S.account.monthlyTarget}. VIX at ${S.market.vix||'?'}.`,
+    hedge: `Current hedge exposure: XSP $650 put active. Net delta: ${S.greeks.delta != null ? S.greeks.delta.toFixed(2) : 'unknown'}. SPY at $${S.market.spy||'?'}. Available cash: $${S.account.optionsBP||'?'}.`
+  };
+  el('wz2-context').textContent = ctx[intent] || '';
+  setTimeout(() => wzSetStep(2), 200);
+}
+
+function wzSetRisk(risk) {
+  WZ.risk = risk;
+  document.querySelectorAll('#wz-2 .risk-btn').forEach(b => b.classList.remove('sel'));
+  event.currentTarget.classList.add('sel');
+  setTimeout(() => wzSetStep(3), 200);
+}
+
+function wzFillFromMarket() {
+  const m = S.market;
+  if (m.spy) { el('wz-spot').value = m.spy; WZ.spot = m.spy; }
+  if (m.vix) { el('wz-vix').value = m.vix; WZ.vix = m.vix; }
+  el('wz-bp').value = S.account.optionsBP || 4974;
+  el('wz-maxc').value = 5;
+}
+
+function wzUpdateUnderlying() {
+  const sym = el('wz-underlying').value;
+  WZ.underlying = sym;
+  el('wz-spot-lbl').textContent = sym + ' Current Price — auto-filled';
+  const price = S.market[sym.toLowerCase()];
+  if (price) { el('wz-spot').value = price; WZ.spot = price; }
+}
+
+function wzStep3Next() {
+  WZ.underlying = el('wz-underlying').value;
+  const _ae=el('wz-actual-expiry')?.value;
+  WZ.dte=_ae&&_ae.length?Math.max(1,Math.round((new Date(_ae)-new Date())/86400000)):parseInt(el('wz-dte').value)||45;
+  WZ.width = parseInt(el('wz-width').value) || 10;
+  WZ.spot = parseFloat(el('wz-spot').value);
+  WZ.vix = parseFloat(el('wz-vix').value);
+  WZ.maxC = parseInt(el('wz-maxc').value) || 5;
+
+  if (!WZ.spot || !WZ.vix) { alert('Please enter the current ' + WZ.underlying + ' price and VIX.'); return; }
+
+  // Calculate target delta range based on risk
+  const deltaMap = {conservative:[0.14,0.17], moderate:[0.18,0.22], aggressive:[0.24,0.28]};
+  const [dLow, dHigh] = deltaMap[WZ.risk] || [0.18, 0.22];
+  const dMid = ((dLow + dHigh) / 2).toFixed(2);
+
+  // Estimate target price zone
+  const spotDropPct = dMid * 100 * 0.4; // rough: 0.20Δ ≈ 8% OTM on 45 DTE
+  const estStrike = Math.round(WZ.spot * (1 - dMid * 0.45));
+  const expDate = new Date(); expDate.setDate(expDate.getDate() + WZ.dte);
+  const expStr = expDate.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+
+  WZ.targetDeltaLow = dLow; WZ.targetDeltaHigh = dHigh; WZ.estStrike = estStrike;
+  WZ.expStr = expStr; WZ.expDate = expDate.toISOString().slice(0,10);
+
+  // Fill step 4
+  el('wz4-expiry').textContent = expStr;
+  el('wz4-long-hint').textContent = estStrike - WZ.width;
+  el('wz-ss').value = estStrike;
+  el('wz-la').value = '';
+  el('wz-sd').value = '';
+  el('wz-bid').value = ''; el('wz-ask').value = '';
+
+  el('wz4-instructions').innerHTML = `
+    <strong>Open your broker's option chain for ${WZ.underlying} — find the ${expStr} expiry</strong><br><br>
+    Look for a put strike where the delta is between <strong style="color:var(--gold)">-${dHigh} and -${dLow}</strong> (${WZ.risk} level).<br><br>
+    📍 <strong>Suggested starting point:</strong> Check around the <strong style="color:var(--gold)">$${estStrike}</strong> put first — that's approximately the right delta zone.<br><br>
+    Find the put with delta closest to <strong style="color:var(--gold)">-${dMid}</strong>, then note:<br>
+    • The exact <strong>strike price</strong><br>
+    • The <strong>delta</strong> shown (should be between -${dHigh} and -${dLow})<br>
+    • The <strong>bid and ask price</strong> for that put<br>
+    • The <strong>ask price</strong> for the ${WZ.width}-point lower strike ($${estStrike - WZ.width} area)<br><br>
+    This takes about 60 seconds in your broker. Come back and enter the values below.
+  `;
+
+  setTimeout(() => wzSetStep(4), 200);
+}
+
+function wzAnalyzeExisting() {
+  wzSetStep(5);
+  const urgent = S.positions.filter(p => p.status === 'urgent');
+  const openPnl = S.positions.reduce((s,p) => s+(p.openPnl||0), 0);
+  const autoTheta = S.positions.reduce((s,p) => s+(p.theta||0), 0);
+  const spy = S.market.spy;
+  const vix = S.market.vix;
+
+  let analysis = `<div class="step-box">
+    <div class="step-q">📊 Portfolio Analysis — ${new Date().toLocaleDateString()}</div>`;
+
+  if (urgent.length > 0) {
+    analysis += `<div class="al al-r" style="margin:8px 0"><span class="ai">🔴</span><div><strong>IMMEDIATE ACTION REQUIRED:</strong><br>${urgent.map(p=>`• ${p.name}: ${p.action}`).join('<br>')}</div></div>`;
+  }
+
+  analysis += `<div style="margin:10px 0"><div class="rr"><span class="rk">Net open P&L (all positions)</span><span class="rv ${openPnl>=0?'vg':'vr'}">${openPnl>=0?'+':''}$${Math.abs(openPnl).toLocaleString()}</span></div>
+    <div class="rr"><span class="rk">Daily theta income (auto-sum)</span><span class="rv vg">+$${autoTheta.toFixed(2)}/day</span></div>
+    <div class="rr"><span class="rk">SPY level</span><span class="rv vb">${spy ? '$'+spy.toFixed(2) : '⚠ Not entered'}</span></div>
+    <div class="rr"><span class="rk">Buffer to short strike ($670)</span><span class="rv ${spy&&spy>680?'vg':'vr'}">${spy ? '$'+(spy-670).toFixed(2)+' ('+(((spy-670)/spy)*100).toFixed(1)+'%)' : '—'}</span></div>
+    <div class="rr"><span class="rk">VIX environment</span><span class="rv ${vix&&vix>15?'vg':'va'}">${vix ? vix.toFixed(2)+' — '+(vix>20?'High IV, good for selling':vix>15?'Normal range':'Low IV, thin premium') : '—'}</span></div></div>`;
+
+  const recommendations = [];
+  if (urgent.length > 0) recommendations.push('🔴 Close urgent positions TODAY (debit spread for $172, ITA stock for ~$6,442)');
+  if (spy && spy < 688) recommendations.push('⚠ Watch zone: Monitor short put delta twice daily');
+  if (spy && spy < 680) recommendations.push('🔴 Hedge trigger: Open bear call spread NOW (sell SPY $730C/buy $740C)');
+  if (autoTheta > 15) recommendations.push('✅ Theta income healthy: +$'+autoTheta.toFixed(0)+'/day working for you');
+  recommendations.push('📅 Next action: May 8 — enter QQQ + IWM spreads after FOMC clears');
+
+  analysis += `<div class="sh" style="margin:12px 0 8px">Recommendations</div>
+    ${recommendations.map(r => `<div style="padding:5px 0;border-bottom:1px solid var(--b0);font-size:13px;color:var(--dgr)">${r}</div>`).join('')}
+  </div>`;
+
+  el('wz5-result').innerHTML = analysis;
+  el('wz5-send-btn').style.display = 'none';
+}
+
+function wzCalculate() {
+  const ss = parseFloat(el('wz-ss').value);
+  const sd = parseFloat(el('wz-sd').value);
+  const bid = parseFloat(el('wz-bid').value);
+  const ask = parseFloat(el('wz-ask').value);
+  const la = parseFloat(el('wz-la').value);
+  const iv = parseFloat(el('wz-iv').value) || S.market.vix || 18;
+  const thetaIn = parseFloat(el('wz-theta-in').value);
+  const bp = parseFloat(el('wz-bp').value) || S.account.optionsBP || 4974;
+  const spot = parseFloat(el('wz-spot').value) || WZ.spot;
+
+  if (!ss || !bid || !ask || !la) { alert('Please enter the short put strike, bid, ask, and long put ask.'); return; }
+
+  const mid = (bid + ask) / 2;
+  const credit = mid - la;
+  const maxLoss = WZ.width - credit;
+  const breakeven = ss - credit;
+  const absDelta = Math.abs(sd || 0.20);
+  const pop = (1 - absDelta) * 100;
+  const creditPct = credit / WZ.width * 100;
+  const contracts = Math.min(WZ.maxC, Math.floor(bp / (maxLoss * 100)));
+  const totalCredit = credit * 100 * contracts;
+  const totalMargin = maxLoss * 100 * contracts;
+  const bufferPct = (spot - ss) / spot * 100;
+  const theta = thetaIn ? thetaIn * contracts : credit / WZ.dte * contracts * 100 * 0.5;
+  const ls = ss - WZ.width;
+
+  // Save result for planner
+  WZ.calcResult = {sym:WZ.underlying, ss, ls, credit, contracts, expiry:WZ.expStr, dte:WZ.dte, totalCredit, totalMargin, breakeven};
+
+  // Verdict
+  let verdict = '✅ SOLID TRADE', vColor = 'var(--grn)', vBadge = 'bg';
+  let issues = [], positives = [];
+  if (creditPct >= 14) positives.push(`Strong credit efficiency: ${creditPct.toFixed(1)}% of spread width`);
+  else if (creditPct >= 10) positives.push(`Acceptable credit: ${creditPct.toFixed(1)}%`);
+  else { issues.push(`Low credit: ${creditPct.toFixed(1)}% of spread. Consider a closer strike.`); verdict='⚠ REVIEW'; vColor='var(--amb)'; vBadge='ba'; }
+  if (bufferPct >= 5) positives.push(`Strong buffer: ${bufferPct.toFixed(1)}% below spot`);
+  else if (bufferPct >= 3) positives.push(`Acceptable buffer: ${bufferPct.toFixed(1)}%`);
+  else { issues.push(`Tight buffer: ${bufferPct.toFixed(1)}%. Risky with 30-day hold.`); verdict='🔴 RISKY'; vColor='var(--red)'; vBadge='br'; }
+  if (pop >= 80) positives.push(`Good probability: ${pop.toFixed(1)}% win rate`);
+  else if (pop < 75) { issues.push(`Low probability: ${pop.toFixed(1)}%. Consider conservative strike.`); }
+  if (WZ.vix < 15) issues.push('VIX below 15 — premium is very thin. Consider waiting.');
+  if (absDelta > WZ.targetDeltaHigh) issues.push(`Delta ${absDelta.toFixed(3)} is outside your ${WZ.risk} target (${WZ.targetDeltaLow}–${WZ.targetDeltaHigh}). Try a slightly lower strike.`);
+  if (absDelta < WZ.targetDeltaLow) positives.push(`Delta within your ${WZ.risk} target range ✓`);
+
+  // Greek quality checks
+  if (thetaIn && credit > 0) {
+    const tr2=thetaIn/credit*100;
+    if(tr2>8)positives.push('Theta efficiency: '+tr2.toFixed(1)+'% of credit/day — solid decay');
+    else issues.push('Low theta: '+tr2.toFixed(1)+'% of credit/day. Consider shorter DTE.');
+  }
+  const iv2=parseFloat(el('wz-iv')?.value)||0;
+  if(iv2>25)positives.push('IV at '+iv2.toFixed(1)+'% elevated — selling rich premium');
+  else if(iv2>0&&iv2<14)issues.push('IV at '+iv2.toFixed(1)+'% is very low. Consider waiting for IV>15%.');
+  if(WZ.dte<21)issues.push('DTE only '+WZ.dte+' days — gamma spikes below 21 DTE. Plan to close soon.');
+  else if(WZ.dte<=50)positives.push('DTE '+WZ.dte+' days is in the optimal range (21-50) for theta vs gamma.');
+
+  // P&L scenarios
+  const scens = [
+    {l:`${WZ.underlying} +3%`, p: spot*1.03},
+    {l:'Flat', p: spot},
+    {l:'-2%', p: spot*0.98},
+    {l:`-${bufferPct.toFixed(1)}% (at strike)`, p: ss},
+    {l:'Break-even', p: breakeven},
+    {l:'-7%', p: spot*0.93},
+    {l:'-10%', p: spot*0.90},
+  ];
+  function calcPnl(price) {
+    if (price >= ss) return totalCredit;
+    if (price <= ls) return -totalMargin;
+    return (price - ss + credit) * 100 * contracts;
+  }
+  const scenRows = scens.map(s => {
+    const p = calcPnl(s.p), pct = p/totalMargin*100;
+    const pc = p > 0 ? 'vg' : p < 0 ? 'vr' : 'va';
+    return `<tr><td>${s.l}</td><td class="vgr">$${s.p.toFixed(2)}</td><td class="${pc}" style="font-family:var(--fm)">${p>=0?'+':''}$${Math.abs(p).toLocaleString('en',{maximumFractionDigits:0})}</td><td class="${pc}">${p>=0?'+':''}${pct.toFixed(1)}%</td><td class="vgr" style="font-size:11px">${p>=totalCredit*0.95?'✅ Full profit':p>0?'⚠ Partial':'🔴 Loss'}</td></tr>`;
+  }).join('');
+
+  // Close date
+  const closeDate = new Date(); closeDate.setDate(closeDate.getDate() + 30);
+  const hardClose = new Date(closeDate); hardClose.setDate(hardClose.getDate() - 7 + WZ.dte - 30);
+
+  el('wz5-result').innerHTML = `
+    <div class="step-box">
+      <div class="step-q" style="color:${vColor}">${verdict}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+        <span class="bdg ${vBadge}">${creditPct.toFixed(1)}% credit efficiency</span>
+        <span class="bdg ${pop>=80?'bg':pop>=75?'ba':'br'}">${pop.toFixed(1)}% prob of profit</span>
+        <span class="bdg ${bufferPct>=4?'bg':bufferPct>=3?'ba':'br'}">${bufferPct.toFixed(1)}% buffer</span>
+        <span class="bdg bb">Risk: ${WZ.risk}</span>
+      </div>
+      <div class="g4" style="gap:8px;margin-bottom:12px">
+        <div class="st cg"><div class="sl">Net Credit</div><div class="sv vg">$${credit.toFixed(2)}</div><div class="ss">per spread</div></div>
+        <div class="st cg"><div class="sl">Total Credit</div><div class="sv vg">$${totalCredit.toFixed(0)}</div><div class="ss">${contracts} contracts</div></div>
+        <div class="st ca"><div class="sl">Margin Required</div><div class="sv va">$${totalMargin.toLocaleString('en',{maximumFractionDigits:0})}</div><div class="ss">${((totalMargin/bp)*100).toFixed(1)}% of BP</div></div>
+        <div class="st cb"><div class="sl">Daily Theta</div><div class="sv vb">+$${theta.toFixed(0)}/day</div><div class="ss">${contracts} contracts</div></div>
+      </div>
+      <div style="background:var(--bg1);border:1px solid var(--b0);border-radius:3px;padding:10px 12px;margin-bottom:10px">
+        <div class="rr"><span class="rk">Exact trade to enter</span><span class="rv vw">Sell ${contracts}× ${WZ.underlying} ${ss}/${ls} Put Spread</span></div>
+        <div class="rr"><span class="rk">Expiry</span><span class="rv vgd">${WZ.expStr} (~${WZ.dte} DTE)</span></div>
+        <div class="rr"><span class="rk">Limit order at</span><span class="rv vg">$${credit.toFixed(2)} credit (mid price)</span></div>
+        <div class="rr"><span class="rk">Break-even at expiry</span><span class="rv va">$${breakeven.toFixed(2)} (${bufferPct.toFixed(1)}% buffer)</span></div>
+        <div class="rr"><span class="rk">Max loss (all contracts)</span><span class="rv vr">-$${totalMargin.toLocaleString('en',{maximumFractionDigits:0})}</span></div>
+        <div class="rr"><span class="rk">Set hedge alert at</span><span class="rv va">${WZ.underlying} $${(ss+3).toFixed(0)} (open iron condor)</span></div>
+        <div class="rr"><span class="rk">Emergency alert at</span><span class="rv vr">${WZ.underlying} $${breakeven.toFixed(0)}</span></div>
+        <div class="rr"><span class="rk">Hard close deadline</span><span class="rv vr">${hardClose.toLocaleDateString('en-US',{month:'short',day:'numeric'})} (1 week before expiry)</span></div>
+      </div>
+      ${positives.length ? `<div class="al al-g" style="font-size:12px;padding:7px 10px"><span>✅</span><div>${positives.map(p=>`• ${p}`).join('<br>')}</div></div>` : ''}
+      ${issues.length ? `<div class="al al-a" style="font-size:12px;padding:7px 10px"><span>⚠</span><div>${issues.map(i=>`• ${i}`).join('<br>')}</div></div>` : ''}
+      <div class="sh" style="margin:12px 0 8px">P&L Scenarios at Expiry</div>
+      <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Scenario</th><th>${WZ.underlying} Price</th><th>P&L</th><th>P&L %</th><th>Status</th></tr></thead><tbody>${scenRows}</tbody></table></div>
+    </div>
+  `;
+  el('wz5-send-btn').style.display = 'inline-block';
+  wzSetStep(5);
+}
+
+function wzSendToPlanner() {
+  if (!WZ.calcResult) return;
+  const r = WZ.calcResult;
+  const label = prompt('Tranche label? (e.g. B1)', 'B1');
+  if (!label) return;
+  S.tranches.push({
+    id: 't' + Date.now(),
+    label: label + ' (from calculator)',
+    targetDate: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),
+    size: r.contracts,
+    underlying: r.sym,
+    strike: `${r.ss}/${r.ls}P — $${r.credit.toFixed(2)} credit`,
+    expiry: r.expiry || 'TBD',
+    canClose: '30 days from entry',
+    credit: r.credit,
+    totalCredit: r.totalCredit,
+    status: 'ready',
+    notes: `From Smart Calculator. DTE: ${r.dte}. Verify live before entry.`,
+  });
+  save(); showNotice('✅ Sent to Stagger Planner!');
+  showPg('planner');
+}
+
+// ═══════════════════════════════════════════
+// PLANNER
+// ═══════════════════════════════════════════
+function renderPlan() {
+  renderTrancheSizer();
+  renderIncomeProjection();
+  renderTrancheEntryAdvice();
+  const body = el('plan-body');
+  if (!body) return;
+
+  // Calculate max recommended contracts for warnings on tranche rows
+  const _a = S.account;
+  const _bp = _a.optionsBP || 4975;
+  const _hres = Math.max(1500, _bp * (_a.hedgeReservePct||20) / 100);
+  const _rdyMgn = S.tranches.filter(t=>t.status==='ready'&&t.credit&&t.size)
+                   .reduce((s,t)=>s+(10-(t.credit||1))*100*(t.size||1),0);
+  const _dep = Math.max(0, _bp - _hres - _rdyMgn);
+  const maxRec = Math.max(0, Math.min(Math.floor(_dep/890), Math.floor((_a.value||26552)*(_a.maxTranchePct||15)/100/890), 10));
+
+  const sMap = {open:'<span class="bdg bg">✅ OPEN</span>',pending:'<span class="bdg ba">⏳ PENDING</span>',ready:'<span class="bdg bb">🔵 READY</span>',closed:'<span class="bdg bgr">✓ CLOSED</span>',planned:'<span class="bdg bgr">📅 PLANNED</span>'};
+  if (!S.tranches || S.tranches.length === 0) {
+    body.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--gry);padding:18px">No tranches yet. Use Smart Calculator → “Send to Stagger Planner” or add one manually.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = S.tranches.map(t => {
+    const status = t.status || 'pending';
+    const statusHtml = sMap[status] || `<span class="bdg ba">${String(status).toUpperCase()}</span>`;
+    const credit = (typeof t.credit === 'number' && !isNaN(t.credit)) ? '$' + t.credit.toFixed(2) : '—';
+    const td = t.targetDate || '—';
+    const notes = t.notes || '';
+    const size = parseInt(t.size) || 1;
+    const showWarn = status !== 'closed' && maxRec > 0 && size > maxRec;
+    const warn = showWarn ? `<span class="bdg ba" title="This tranche size is above your current recommended max based on BP and max % settings">⚠</span>` : '';
+
+    const openBtn = (status === 'ready' && t.credit) ? `<button class="btn b-grn b-sm" onclick="openTrancheAsPosition('${t.id}')" style="padding:3px 8px;font-size:10px">Open → Position</button>` : '';
+    const rmBtn = `<button class="btn b-gh b-sm" onclick="removeTranche('${t.id}')" style="padding:3px 8px;font-size:10px">✕</button>`;
+
+    return `<tr>
+      <td class="vw">${t.label || '—'} ${warn}</td>
+      <td class="vgr">${td}</td>
+      <td>
+        <input class="inp" type="number" min="1" step="1" value="${size}"
+          style="width:70px;padding:6px 8px"
+          onchange="updateTrancheSize('${t.id}', this.value)">
+      </td>
+      <td class="vw">${t.underlying || '—'}</td>
+      <td class="vgr">${t.strike || '—'}</td>
+      <td class="vgr">${t.expiry || '—'}</td>
+      <td class="vgr">${t.canClose || '—'}</td>
+      <td class="vg" style="font-family:var(--fm)">${credit}</td>
+      <td>${statusHtml}</td>
+      <td class="vgr" style="max-width:260px">${notes}</td>
+      <td style="white-space:nowrap;display:flex;gap:6px;justify-content:flex-end">
+        ${openBtn}
+        ${rmBtn}
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function addTranche() {
+  const c = parseFloat(el('tr-cred').value);
+  const sz = parseInt(el('tr-size').value)||5;
+  S.tranches.push({
+    id:'t'+Date.now(),
+    label:el('tr-lbl').value||'New',
+    targetDate:el('tr-date').value||'TBD',
+    size:sz,
+    underlying:el('tr-und').value,
+    strike:el('tr-strike').value||'Use Calculator →',
+    expiry:el('tr-exp').value||'TBD',
+    canClose:'30 days from entry',
+    credit:isNaN(c)?null:c,
+    totalCredit:isNaN(c)?null:c*100*sz,
+    status:isNaN(c)?'pending':'open',
+    notes:el('tr-notes').value||'',
+  });
+  save(); closeMo('mo-add-tranche'); renderPlan();
+}
+
+function removeTranche(id) {
+  if (!confirm('Remove this tranche?')) return;
+  S.tranches = S.tranches.filter(t => t.id !== id);
+  save(); renderPlan();
+}
+
+// ═══════════════════════════════════════════
+// HISTORY & TRADE LOGGING
+// ═══════════════════════════════════════════
+function openCloseTradeModal() {
+  // Populate open position selector
+  const sel = el('ct-link');
+  sel.innerHTML = '<option value="">— Manual entry —</option>' +
+    S.positions.filter(p => p.status !== 'closed').map(p =>
+      `<option value="${p.id}">${p.name} (${p.avgEntry}, ${p.qty})</option>`
+    ).join('');
+  // Reset form
+  ['ct-sym','ct-qty','ct-entry','ct-exit','ct-notes'].forEach(id => { const e = el(id); if(e) e.value = ''; });
+  el('ct-open').value = ''; el('ct-close').value = new Date().toISOString().slice(0,10);
+  el('ct-link').value = '';
+  openMo('mo-close-trade');
+}
+
+function linkOpenPos() {
+  const posId = el('ct-link').value;
+  if (!posId) return;
+  const pos = S.positions.find(p => p.id === posId);
+  if (!pos) return;
+  el('ct-sym').value = pos.name;
+  el('ct-type').value = pos.type.includes('Credit') ? 'Credit Spread' : pos.type.includes('Debit') ? 'Debit Spread' : pos.type.includes('Call') ? 'Long Call' : pos.type.includes('Put') ? 'Long Put' : 'Equity';
+  el('ct-open').value = pos.opened || '';
+  el('ct-qty').value = Math.abs(parseInt(pos.qty)) || 1;
+  el('ct-entry').value = parseFloat(pos.avgEntry?.replace('$','')) || '';
+  // Store linked pos id
+  el('ct-linked-pos-id').textContent = posId;
+}
+
+function logClosedTrade() {
+  const sym = el('ct-sym').value;
+  const qty = parseInt(el('ct-qty').value) || 1;
+  const entry = parseFloat(el('ct-entry').value);
+  const exit = parseFloat(el('ct-exit').value);
+  const openDate = el('ct-open').value;
+  const closeDate = el('ct-close').value;
+  const type = el('ct-type').value;
+  const notes = el('ct-notes').value;
+  const linkedId = el('ct-linked-pos-id').textContent;
+
+  if (!sym || !closeDate) { alert('Symbol and close date are required.'); return; }
+
+  let pnl = 0;
+  if (!isNaN(entry) && !isNaN(exit)) {
+    if (type === 'Credit Spread' || type === 'Short Call') pnl = Math.round((entry - exit) * 100 * qty);
+    else if (type === 'Equity') pnl = Math.round((exit - entry) * qty);
+    else pnl = Math.round((exit - entry) * 100 * qty);
+  }
+  const pnlPct = (!isNaN(entry) && entry !== 0) ? (pnl / Math.abs(entry * 100)) * 100 : 0;
+  const days = (openDate && closeDate) ? Math.round((new Date(closeDate) - new Date(openDate)) / 86400000) : null;
+  const month = new Date(closeDate).toLocaleDateString('en-US',{month:'short',year:'numeric'});
+
+  const linkedPos = linkedId ? S.positions.find(p=>p.id===linkedId) : null;
+  S.trades.push({id:'tr'+Date.now(),symbol:sym,type,opened:openDate,closed:closeDate,days,month,qty,entry,exit,pnl,pnlPct,notes,sub:linkedPos?.sub||'',expiry:linkedPos?.expiry||''});
+  if (linkedId) S.positions = S.positions.filter(p=>p.id!==linkedId);
+  save(); closeMo('mo-close-trade'); renderPos(); renderHistory(); updateHeader();
+  showNotice(sym+' closed'+(pnl>=0?' — +$'+pnl.toLocaleString()+' profit':'— -$'+Math.abs(pnl).toLocaleString()+' loss')+' — moved to Trade History');
+}
+
+function renderHistory() {
+  const closed = S.trades.filter(t => t.closed && t.pnl !== undefined);
+  const wins = closed.filter(t => t.pnl > 0);
+  const losses = closed.filter(t => t.pnl < 0);
+  const ytd = closed.reduce((s,t) => s+(t.pnl||0), 0);
+
+  el2('h-ytd', (ytd>=0?'+':'') + '$' + Math.abs(ytd).toLocaleString());
+  const ytdEl = el('h-ytd'); if(ytdEl) ytdEl.className = 'sv '+(ytd>=0?'vg':'vr');
+  el2('h-total', S.trades.length);
+  el2('h-wr', closed.length ? (wins.length/closed.length*100).toFixed(0)+'%' : '—');
+  el2('h-avgw', wins.length ? '+$'+Math.round(wins.reduce((s,t)=>s+t.pnl,0)/wins.length).toLocaleString() : '—');
+  el2('h-avgl', losses.length ? '-$'+Math.round(Math.abs(losses.reduce((s,t)=>s+t.pnl,0)/losses.length)).toLocaleString() : '—');
+
+  // Monthly
+  const monthBody = el('monthly-body');
+  if (monthBody) {
+    if (closed.length === 0) {
+      monthBody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--gry);padding:20px;font-size:13px">No closed trades yet.</td></tr>';
+    } else {
+      const byMonth = {};
+      closed.forEach(t => {
+        const m = t.month || 'Unknown';
+        if (!byMonth[m]) byMonth[m] = {trades:0,credit:0,pnl:0,wins:0};
+        byMonth[m].trades++;
+        byMonth[m].credit += (!isNaN(t.entry)&&t.entry>0 ? t.entry*100*Math.abs(t.qty||1) : 0);
+        byMonth[m].pnl += (t.pnl||0);
+        if (t.pnl>0) byMonth[m].wins++;
+      });
+      let running = 0;
+      monthBody.innerHTML = Object.entries(byMonth).map(([m,d]) => {
+        running += d.pnl;
+        const vs = d.pnl >= (S.account.monthlyTarget||1000) ? '<span class="bdg bg">✅ Hit</span>' : '<span class="bdg ba">⚠ Miss</span>';
+        return `<tr><td class="vw">${m}</td><td>${d.trades}</td><td class="vg">+$${d.credit.toLocaleString('en',{maximumFractionDigits:0})}</td><td class="${d.pnl>=0?'vg':'vr'}">${d.pnl>=0?'+':''}$${Math.abs(d.pnl).toLocaleString()}</td><td>${d.trades?(d.wins/d.trades*100).toFixed(0)+'%':'—'}</td><td>${vs}</td><td class="${running>=0?'vg':'vr'}">${running>=0?'+':''}$${Math.abs(running).toLocaleString()}</td></tr>`;
+      }).join('');
+    }
+  }
+
+  const histBody = el('hist-body');
+  if (!histBody) return;
+  if (S.trades.length === 0) {
+    histBody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:30px;color:var(--gry)">No closed trades yet. When you log a closed trade it moves here from Positions permanently.</td></tr>';
+  } else {
+    histBody.innerHTML = S.trades.slice().reverse().map(t => {
+      const pc=(t.pnl||0)>=0?'vg':'vr', rc=(t.pnl||0)>=0?'tr-win':'tr-loss';
+      return '<tr class="'+rc+'"><td><div class="pn" style="max-width:130px">'+t.symbol+'</div>'+(t.sub?'<div class="ps">'+t.sub+'</div>':'')+(t.expiry?'<div class="ps">Exp: '+t.expiry+'</div>':'')+'</td><td><span class="bdg bgr" style="font-size:9px">'+t.type+'</span></td><td class="vgr" style="font-size:11px">'+(t.opened||'—')+'</td><td class="vgr" style="font-size:11px">'+(t.closed||'—')+'</td><td class="vgr">'+(t.days||'—')+'</td><td class="vw">'+(t.qty||'—')+'</td><td class="vgr">'+(typeof t.entry==='number'?'$'+t.entry.toFixed(2):t.entry||'—')+'</td><td class="vgr">'+(typeof t.exit==='number'?'$'+t.exit.toFixed(2):t.exit||'—')+'</td><td class="'+pc+'" style="font-family:var(--fm);font-weight:700">'+((t.pnl||0)>=0?'+':'')+'$'+Math.abs(t.pnl||0).toLocaleString()+'</td><td class="'+pc+'">'+((t.pnlPct||0)>=0?'+':'')+(t.pnlPct||0).toFixed(1)+'%</td><td class="vgr" style="font-size:11px">'+(t.month||'—')+'</td><td class="vgr" style="font-size:11px;max-width:130px">'+(t.notes||'—')+'</td></tr>';
+    }).join('');
+  }
+}
+
+function exportCSV() {
+  const rows = [['Symbol','Type','Opened','Closed','Days','Qty','Entry','Exit','P&L $','P&L %','Month','Notes']];
+  S.trades.forEach(t => rows.push([t.symbol,t.type,t.opened,t.closed,t.days,t.qty,t.entry,t.exit,t.pnl,t.pnlPct?.toFixed(1),t.month,t.notes]));
+  const csv = rows.map(r => r.map(c=>`"${c||''}"`).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'RHABOT2026_trades_' + new Date().toISOString().slice(0,10) + '.csv'; a.click();
+}
+
+// ═══════════════════════════════════════════
+// MODAL HELPERS
+// ═══════════════════════════════════════════
+function openMo(id) { el(id)?.classList.add('on'); }
+function closeMo(id) { el(id)?.classList.remove('on'); }
+document.querySelectorAll('.mo').forEach(m => m.addEventListener('click', e => { if(e.target===m) m.classList.remove('on'); }));
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════════
+// MACRO CALENDAR — full 2026, user-extendable via S.macroEvents
+// ═══════════════════════════════════════════════════════════════════
+const DEFAULT_MACRO = [
+  {y:2026,m:4,d:6,  label:'FOMC',     txt:'Fed rate decision May 7 (2 PM ET). Hawkish tone = bad for IWM.', color:'var(--pur)'},
+  {y:2026,m:5,d:11, label:'FOMC',     txt:'Fed rate decision Jun 12 (2 PM ET). Mid-year outlook.', color:'var(--pur)'},
+  {y:2026,m:6,d:28, label:'FOMC',     txt:'Fed rate decision Jul 29 (2 PM ET).', color:'var(--pur)'},
+  {y:2026,m:8,d:16, label:'FOMC',     txt:'Fed rate decision Sep 17 (2 PM ET).', color:'var(--pur)'},
+  {y:2026,m:10,d:4, label:'FOMC',     txt:'Fed rate decision Nov 5 (2 PM ET).', color:'var(--pur)'},
+  {y:2026,m:11,d:15,label:'FOMC',     txt:'Fed rate decision Dec 16 (2 PM ET). Year-end policy.', color:'var(--pur)'},
+  {y:2026,m:4,d:1,  label:'JOBS',     txt:'May jobs report 8:30 AM ET. SPY mover.', color:'var(--blu)'},
+  {y:2026,m:5,d:5,  label:'JOBS',     txt:'Jun jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:6,d:2,  label:'JOBS',     txt:'Jul jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:7,d:7,  label:'JOBS',     txt:'Aug jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:8,d:4,  label:'JOBS',     txt:'Sep jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:9,d:2,  label:'JOBS',     txt:'Oct jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:10,d:6, label:'JOBS',     txt:'Nov jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:11,d:4, label:'JOBS',     txt:'Dec jobs report 8:30 AM ET.', color:'var(--blu)'},
+  {y:2026,m:3,d:22, label:'EARNINGS', txt:'TSLA Q1 reports after close. ~3.5% of QQQ.', color:'var(--amb)'},
+  {y:2026,m:3,d:24, label:'EARNINGS', txt:'GOOGL Q1 reports after close. ~4% of QQQ.', color:'var(--amb)'},
+  {y:2026,m:3,d:29, label:'EARNINGS', txt:'MSFT + META Q1. ~16% of QQQ — biggest QQQ risk day.', color:'var(--amb)'},
+  {y:2026,m:3,d:30, label:'EARNINGS', txt:'AAPL + AMZN Q1. ~15% of QQQ. Two extreme days.', color:'var(--amb)'},
+  {y:2026,m:4,d:20, label:'EARNINGS', txt:'NVDA Q1 reports after close. High IV binary event.', color:'var(--amb)'},
+  {y:2026,m:6,d:21, label:'EARNINGS', txt:'TSLA Q2 reports after close.', color:'var(--amb)'},
+  {y:2026,m:6,d:23, label:'EARNINGS', txt:'GOOGL + MSFT Q2. Heavy QQQ week.', color:'var(--amb)'},
+  {y:2026,m:6,d:28, label:'EARNINGS', txt:'AAPL + META Q2. ~16% of QQQ.', color:'var(--amb)'},
+  {y:2026,m:7,d:19, label:'EARNINGS', txt:'NVDA Q2 reports after close.', color:'var(--amb)'},
+  {y:2026,m:9,d:20, label:'EARNINGS', txt:'TSLA Q3 reports after close.', color:'var(--amb)'},
+  {y:2026,m:9,d:27, label:'EARNINGS', txt:'AAPL + META Q3. ~16% of QQQ.', color:'var(--amb)'},
+  {y:2026,m:10,d:18,label:'EARNINGS', txt:'NVDA Q3 reports after close.', color:'var(--amb)'},
+  {y:2026,m:4,d:15, label:'OpEx',     txt:'May monthly options expiry. Higher vol expected.', color:'var(--cyn)'},
+  {y:2026,m:5,d:19, label:'OpEx',     txt:'Jun quarterly OpEx — very high volume.', color:'var(--cyn)'},
+  {y:2026,m:6,d:17, label:'OpEx',     txt:'Jul monthly options expiry.', color:'var(--cyn)'},
+  {y:2026,m:8,d:18, label:'OpEx',     txt:'Sep quarterly OpEx.', color:'var(--cyn)'},
+  {y:2026,m:11,d:18,label:'OpEx',     txt:'Dec OpEx. Year-end positioning.', color:'var(--cyn)'},
+];
+function getMacro() { return [...DEFAULT_MACRO, ...(S.macroEvents||[])]; }
+
+// ═══════════════════════════════════════════════════════════════════
+// DYNAMIC EVENTS BUILDER
+// ═══════════════════════════════════════════════════════════════════
+function fmt(d){ return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}); }
+function addDays(d,n){ const r=new Date(d); r.setDate(r.getDate()+n); return r; }
+function daysDiff(a,b){ return Math.round((b-a)/86400000); }
+
+function buildEvents() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const hold = S.account.holdDays||30;
+  const profPct = S.account.profitTargetPct||50;
+  const evts = [];
+
+  evts.push({date:today, label:'TODAY', priority:0,
+    txt:'Today is '+today.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})+'. '
+      +S.positions.filter(p=>p.status==='urgent').length+' urgent position(s) need action.',
+    color:'var(--gold)'});
+
+  S.positions.forEach(p => {
+    const od = p.opened ? new Date(p.opened) : null;
+    if (p.status==='urgent') {
+      evts.push({date:today,label:'URGENT',priority:0,
+        txt:'<strong>'+p.name+'</strong> — '+p.action, color:'var(--red)'});
+    }
+    if (od && !isNaN(od)) {
+      const cd = addDays(od, hold);
+      const dLeft = daysDiff(today, cd);
+      if (dLeft >= 0) {
+        evts.push({date:cd, label:dLeft===0?'CAN CLOSE NOW':'CAN CLOSE', priority:dLeft===0?1:3,
+          txt:'<strong>'+p.name+'</strong> — '+hold+'-day hold expires. '
+            +(dLeft===0?'Close eligible TODAY.':'In '+dLeft+' day(s).')
+            +(p.openPnl>0?' P&L: +$'+p.openPnl.toLocaleString()+'.':''),
+          color:dLeft===0?'var(--grn)':dLeft<=3?'var(--amb)':'var(--grn)'});
+      } else {
+        evts.push({date:today,label:'CAN CLOSE NOW',priority:1,
+          txt:'<strong>'+p.name+'</strong> — Hold expired '+Math.abs(dLeft)+' day(s) ago. Can close anytime.',
+          color:'var(--grn)'});
+      }
+    }
+    if (p.expiryDate) {
+      const exp = new Date(p.expiryDate);
+      const hc = addDays(exp,-7);
+      const dHC = daysDiff(today,hc);
+      const dExp = daysDiff(today,exp);
+      if (hc>=today && dHC<=21) {
+        evts.push({date:hc,label:'HARD CLOSE',priority:2,
+          txt:'<strong>'+p.name+'</strong> — Close by '+fmt(hc)+' (1 week before '+fmt(exp)+' expiry). Gamma danger after this.',
+          color:'var(--red)'});
+      }
+      if (exp>=today && dExp<=14) {
+        evts.push({date:exp,label:'EXPIRES',priority:2,
+          txt:'<strong>'+p.name+'</strong> expires '+fmt(exp)+' ('+dExp+'d). Must be closed by '+fmt(hc)+'.',
+          color:'var(--red)'});
+      }
+    }
+  });
+
+  S.tranches.forEach(t => {
+    if ((t.status==='pending'||t.status==='planned') && t.targetDate) {
+      const td = new Date(t.targetDate);
+      if (!isNaN(td) && td>=today) {
+        const d = daysDiff(today,td);
+        evts.push({date:td,label:'ENTER',priority:d===0?1:5,
+          txt:'<strong>Open '+t.label+'</strong> — '+t.size+'x '+t.underlying+' spread. Use Smart Calculator on entry day.'+(d===0?' This is TODAY!':' In '+d+' day(s).'),
+          color:'var(--blu)'});
+      }
+    }
+  });
+
+  getMacro().forEach(ev => {
+    const ed = new Date(ev.y,ev.m,ev.d);
+    const d = daysDiff(today,ed);
+    if (d>=0 && d<=90) evts.push({date:ed,label:ev.label,txt:ev.txt,color:ev.color,priority:6});
+  });
+
+  evts.sort((a,b)=>{ const dd=a.date-b.date; return dd!==0?dd:(a.priority||9)-(b.priority||9); });
+  const seen=new Set();
+  return evts.filter(e=>{ const k=e.label+'|'+e.txt.substring(0,40); if(seen.has(k))return false; seen.add(k);return true; });
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// DYNAMIC HEDGE PROTOCOL
+// ═══════════════════════════════════════════════════════════════════
+function getUnderlyingPrice(sym) {
+  // Map position underlying to market price
+  if (!sym) return S.market.spy;
+  const u = sym.toUpperCase();
+  if (u.includes('QQQ')) return S.market.qqq;
+  if (u.includes('IWM')) return S.market.iwm;
+  if (u.includes('SPX') || u.includes('XSP')) return S.market.spy ? S.market.spy * 10 : null; // rough
+  return S.market.spy; // default SPY
+}
+
+function detectUnderlying(posName) {
+  if (!posName) return 'SPY';
+  const n = posName.toUpperCase();
+  if (n.includes('QQQ')) return 'QQQ';
+  if (n.includes('IWM')) return 'IWM';
+  if (n.includes('XSP') || n.includes('SPX')) return 'XSP';
+  return 'SPY';
+}
+
+function renderHedgeProtocol() {
+  const levEl = el('hedge-levels'), txtEl = el('hedge-txt');
+  if (!levEl||!txtEl) return;
+  const spy = S.market.spy;
+  const spreads = S.positions.filter(p=>p.type==='Credit Spread'&&p.status!=='closed');
+  const hedges  = S.positions.filter(p=>(p.type==='Long Put'||p.type==='Long Put (hedge)')&&p.status!=='closed');
+
+  // Build per-position analysis (not just SPY)
+  const posAnalyses = spreads.map(p => {
+    const underlying = detectUnderlying(p.name);
+    const price = getUnderlyingPrice(underlying);
+    const m = p.name.match(/(\d{3,4})\//);
+    if (!m || !price) return null;
+    const ss = parseInt(m[1]);
+    const cr = parseFloat(p.avgEntry?.replace('$','')) || 1.21;
+    const be = ss - cr;
+    let lvl = 1;
+    if (price < be) lvl = 4;
+    else if (price < ss) lvl = 3;
+    else if (price < ss + 8) lvl = 2;
+    return {p, underlying, price, ss, be, lvl};
+  }).filter(Boolean);
+
+  // Overall level = worst across all positions
+  const worstLevel = posAnalyses.length ? Math.max(...posAnalyses.map(a=>a.lvl)) : 1;
+  const level = worstLevel;
+
+  // For the level boxes — use the primary spread (SPY) or worst
+  const primary = posAnalyses.find(a=>a.underlying==='SPY') || posAnalyses[0];
+  const ss = primary?.ss || 670;
+  const be = primary?.be || 668;
+
+  // Build level descriptions from actual positions
+  const priLabel = primary ? primary.underlying : 'SPY';
+  const lvls=[
+    {n:1,icon:'✅',label:'SAFE',     desc:priLabel+' > $'+(ss+8), bd:'var(--grn-d)',ac:'var(--grn)',ab:'rgba(0,232,122,.1)'},
+    {n:2,icon:'👁', label:'WATCH',    desc:priLabel+' $'+ss+'–$'+(ss+8), bd:'var(--amb-d)',ac:'var(--amb)',ab:'rgba(255,176,32,.1)'},
+    {n:3,icon:'⚠️', label:'HEDGE NOW',desc:priLabel+' hits $'+ss, bd:'var(--red-d)',ac:'var(--red)',ab:'rgba(255,58,58,.1)'},
+    {n:4,icon:'🔴', label:'EMERGENCY',desc:priLabel+' < $'+be.toFixed(0), bd:'var(--red-d)',ac:'var(--red)',ab:'rgba(255,58,58,.15)'},
+  ];
+  levEl.innerHTML = lvls.map(lv=>{
+    const on=lv.n===level;
+    return '<div style="text-align:center;padding:8px 4px;background:'+(on?lv.ab:'var(--bg2)')+';border-radius:3px;border:1px solid '+(on?lv.ac:'var(--b0)')+(on?';box-shadow:0 0 6px '+lv.ac+'44':'')+'">'
+      +'<div style="font-size:16px">'+lv.icon+'</div>'
+      +'<div style="font-size:10px;color:var(--gry)">'+lv.label+'</div>'
+      +'<div style="font-size:11px;color:'+(on?lv.ac:'var(--gry)')+'">'+lv.desc+'</div></div>';
+  }).join('');
+
+  let txt='', col='var(--gry)', lb='var(--gry)';
+  if(!spy){txt='Enter today\'s SPY price to activate hedge protocol.';}
+  else if(level===1){txt='SPY $'+spy.toFixed(2)+' — buffer: $'+(spy-ss).toFixed(2)+' ('+(((spy-ss)/spy)*100).toFixed(1)+'%) above short strike $'+ss+'.'+(hedges.length?' '+hedges[0].name+' active as crash insurance.':' No crash hedge in portfolio.'); col='var(--grn)';lb='var(--grn)';}
+  else if(level===2){txt='WATCH: SPY within $8 of short strike $'+ss+'. Pre-stage iron condor: sell '+(Math.round(ss*1.07))+'C/buy '+(Math.round(ss*1.085))+'C. Monitor delta twice daily.'; col='var(--amb)';lb='var(--amb)';}
+  else if(level===3){txt='HEDGE TRIGGER: SPY at short strike $'+ss+'! OPEN iron condor NOW: sell '+(Math.round(ss*1.07))+'C/buy '+(Math.round(ss*1.085))+'C. Earns ~$350 credit. Zero cash cost.'; col='var(--red)';lb='var(--red)';}
+  else{txt='EMERGENCY: SPY below break-even $'+be.toFixed(0)+'! '+(hedges.length?hedges[0].name+' hedge active. ':'NO CRASH HEDGE! ')+'Buy 2x SPY $'+(ss-30)+' puts (~$400-600).'; col='var(--red)';lb='var(--red)';}
+
+  txtEl.style.borderLeftColor=lb; txtEl.style.color=col; txtEl.textContent=txt;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// TRANCHE SIZER
+// ═══════════════════════════════════════════════════════════════════
+
+function toggleWorkflow() {
+  const panel = el('workflow-panel');
+  const toggle = el('workflow-toggle');
+  if (!panel || !toggle) return;
+  const open = panel.style.display !== 'none';
+  panel.style.display = open ? 'none' : 'block';
+  toggle.textContent = open ? '▼ show' : '▲ hide';
+}
+
+
+// ─── SMART ENTRY WINDOW FINDER ──────────────────────────────────────────────
+function nextCleanWindow(fromDate) {
+  const from = new Date(fromDate || new Date());
+  from.setHours(0,0,0,0);
+  const macro = getMacro();
+  const eventTimes = macro
+    .map(ev => new Date(ev.y, ev.m, ev.d))
+    .filter(d => d >= from)
+    .map(d => { const c = new Date(d); c.setHours(0,0,0,0); return c.getTime(); });
+  const cand = new Date(from);
+  cand.setDate(cand.getDate() + 1);
+  for (let i = 0; i < 60; i++) {
+    const dow = cand.getDay();
+    if (dow === 0) { cand.setDate(cand.getDate() + 1); continue; }
+    if (dow === 6) { cand.setDate(cand.getDate() + 2); continue; }
+    const ct = cand.getTime();
+    const hasEvent = eventTimes.some(et => et >= ct - 3*86400000 && et <= ct + 86400000);
+    if (!hasEvent) return new Date(cand);
+    cand.setDate(cand.getDate() + 1);
+  }
+  return null;
+}
+
+function blockingEvents(targetDate) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  return getMacro()
+    .filter(ev => { const d = new Date(ev.y,ev.m,ev.d); return d > today && d <= targetDate; })
+    .map(ev => ({ date: new Date(ev.y,ev.m,ev.d), label: ev.label, txt: ev.txt.substring(0,60) }))
+    .sort((a,b) => a.date - b.date);
+}
+
+function trancheEntryAnalysis(t) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  if (!t.targetDate) return null;
+  const target = new Date(t.targetDate);
+  if (isNaN(target)) return null;
+  target.setHours(0,0,0,0);
+  const daysToTarget = Math.round((target - today) / 86400000);
+  if (daysToTarget <= 0) return { canEnterNow: true, reason: 'Target date reached.', blockers: [] };
+  const blockers = blockingEvents(target);
+  const cw = nextCleanWindow(today);
+  const cwDays = cw ? Math.round((cw - today) / 86400000) : null;
+  return {
+    canEnterNow: false, daysToTarget, target, cleanWindow: cw,
+    cleanDaysAway: cwDays, canEnterEarlier: cw && cwDays < daysToTarget - 2,
+    blockers,
+    reason: blockers.length
+      ? blockers.slice(0,2).map(b => b.label + ' ' + b.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})).join(', ')
+      : 'No major blocking events',
+  };
+}
+
+function renderTrancheEntryAdvice() {
+  const advEl = el('tranche-entry-advice');
+  if (!advEl) return;
+  const today = new Date(); today.setHours(0,0,0,0);
+  const pending = S.tranches.filter(t => t.status==='pending' || t.status==='planned');
+  if (!pending.length) { advEl.innerHTML = ''; return; }
+  const bp = S.account.optionsBP || 4975;
+  const hRes = Math.max(1500, bp * (S.account.hedgeReservePct||20) / 100);
+  const deployable = Math.max(0, bp - hRes);
+  const hasIdle = deployable > 1500;
+  let html = '';
+  const analyses = pending.map(t => ({ t, a: trancheEntryAnalysis(t) })).filter(x => x.a);
+  analyses.forEach(({ t, a }) => {
+    const tStr = a.target ? a.target.toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '?';
+    if (a.canEnterNow) {
+      html += '<div class="al al-g" style="margin-bottom:8px"><span class="ai">\u2705</span><div>'
+        + '<strong>' + t.label + ' (' + t.underlying + ')</strong> \u2014 Target date reached. Enter when ready. Use Smart Calculator for exact strikes.'
+        + '</div></div>';
+    } else if (a.canEnterEarlier && hasIdle) {
+      const cwStr = a.cleanWindow ? a.cleanWindow.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}) : '\u2014';
+      const blockerBadges = a.blockers.slice(0,3).map(b =>
+        '<span class="bdg ba" style="margin-right:3px">' + b.label + ' ' + b.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + '</span>'
+      ).join('');
+      html += '<div class="al al-a" style="margin-bottom:8px"><span class="ai">\ud83d\udca1</span><div>'
+        + '<strong>' + t.label + ' (' + t.underlying + ')</strong> \u2014 Planned: ' + tStr
+        + '. Nearest clean window: <strong style="color:var(--gold)">' + cwStr + '</strong> (' + a.cleanDaysAway + 'd away).<br>'
+        + (a.blockers.length ? 'Waiting for: ' + blockerBadges + '<br>' : '')
+        + '<span style="color:var(--gry)">$' + deployable.toFixed(0) + ' deployable. Earlier entry possible if market is stable.</span>'
+        + '</div></div>';
+    } else {
+      const blockerBadges = a.blockers.slice(0,3).map(b =>
+        '<span class="bdg bb" style="margin-right:3px">' + b.label + ' ' + b.date.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + '</span>'
+      ).join('');
+      html += '<div class="al al-b" style="margin-bottom:8px"><span class="ai">\u23f3</span><div>'
+        + '<strong>' + t.label + ' (' + t.underlying + ')</strong> \u2014 Wait until ' + tStr + ' (' + a.daysToTarget + 'd). '
+        + (a.blockers.length ? 'Blocking: ' + blockerBadges : 'No blocking events \u2014 could enter sooner.')
+        + '</div></div>';
+    }
+  });
+  if (hasIdle && !analyses.some(x => x.a && x.a.canEnterEarlier)) {
+    const nc2 = nextCleanWindow(today);
+    const ncStr = nc2 ? nc2.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}) : '\u2014';
+    html += '<div class="al al-a" style="margin-bottom:8px"><span class="ai">\u26a1</span><div>'
+      + '<strong>$' + deployable.toFixed(0) + ' idle</strong> \u2014 All pending tranches have blocking events. '
+      + 'Next clean window: <strong style="color:var(--gold)">' + ncStr + '</strong>.'
+      + '</div></div>';
+  }
+  advEl.innerHTML = html;
+}
+
+function renderTrancheSizer() {
+  const a=S.account, bp=a.optionsBP||4975, total=a.value||26552;
+  const hrPct=a.hedgeReservePct||20, maxPct=a.maxTranchePct||15;
+  // Options BP from Robinhood is ALREADY net of existing margin.
+  // We only need to subtract a hedge reserve from it.
+  const hRes=Math.max(1500, bp*hrPct/100);
+  const dep=Math.max(0, bp-hRes);
+  // Also show what's already committed to READY tranches (not yet opened)
+  const readyMargin=S.tranches.filter(t=>t.status==='ready'&&t.credit&&t.size).reduce((s,t)=>{
+    const w=10, c=t.credit||1;
+    return s+(w-c)*100*(t.size||1);
+  },0);
+  const deployable=Math.max(0, dep-readyMargin);
+  const maxByPct=total*maxPct/100;
+  // Assume ~$10 wide spread, ~$1.10 credit = $890 margin per spread
+  const marginPerSpread=890;
+  const byBP=Math.floor(deployable/marginPerSpread);
+  const byPct=Math.floor(maxByPct/marginPerSpread);
+  const rec=Math.max(0,Math.min(byBP,byPct,10));
+  el2('planner-rec-size', rec>0?rec+'x max':'⚠ Low BP');
+  el2('planner-rec-why', rec>0?'$'+deployable.toFixed(0)+' avail ÷ $'+marginPerSpread+'/spread. Rows over '+rec+'x show ⚠':'Increase BP or free up margin');
+  el2('planner-deployable','$'+deployable.toFixed(0));
+  el2('planner-bp-detail','$'+bp+' Options BP (Robinhood net) - $'+hRes.toFixed(0)+' hedge reserve');
+  el2('planner-margin-used', readyMargin>0?'$'+readyMargin.toFixed(0)+' (ready tranches)':'$0');
+  el2('planner-hedge-res','$'+hRes.toFixed(0));
+  el2('planner-hedge-res-pct',hrPct+'% of BP kept for hedges');
+  const re=el('planner-rec-size');
+  if(re) re.className='sv '+(rec>=4?'vg':rec>=2?'va':'vr');
+
+  // Idle cash warning — cash not deployed to any tranche
+  const totalScheduled = S.tranches.filter(t=>t.status!=='closed'&&t.totalCredit).reduce((s,t)=>s+t.totalCredit,0);
+  const targetMonthly = S.account.monthlyTarget || 1000;
+  const shortfall = targetMonthly - totalScheduled;
+  const idleEl = el('planner-idle-msg');
+  if (idleEl) {
+    if (dep > 1500 && shortfall > 0) {
+      idleEl.style.display = 'flex';
+      idleEl.innerHTML = '<span>⚡</span><div><strong style="color:var(--amb)">Deployable capital sitting idle:</strong> $'+dep.toFixed(0)+' available, $'+shortfall.toFixed(0)+' still needed to hit $'+targetMonthly+'/month target. Consider opening another tranche.</div>';
+    } else if (dep > 2000) {
+      idleEl.style.display = 'flex';
+      idleEl.innerHTML = '<span>💡</span><div>$'+dep.toFixed(0)+' deployable. Monthly target already scheduled. Extra capital available for additional income if desired.</div>';
+    } else {
+      idleEl.style.display = 'none';
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// INCOME PROJECTION (from actual tranches)
+// ═══════════════════════════════════════════════════════════════════
+function renderIncomeProjection() {
+  const body=el('proj-body'); if(!body) return;
+  const target=S.account.monthlyTarget||1000;
+  const projTarget=el('proj-target'); if(projTarget) projTarget.textContent=target.toLocaleString();
+  const byMonth={};
+  S.tranches.filter(t=>t.totalCredit&&t.status!=='closed').forEach(t=>{
+    let mk=t.expiry||'TBD';
+    try{const d=new Date(t.expiry);if(!isNaN(d))mk=d.toLocaleDateString('en-US',{month:'short',year:'numeric'});}catch(e){}
+    if(!byMonth[mk])byMonth[mk]={tc:0,labels:[],pc:0};
+    byMonth[mk].tc+=t.totalCredit;
+    byMonth[mk].labels.push({l:t.label,c:t.totalCredit,s:t.status});
+  });
+  S.positions.filter(p=>p.type==='Credit Spread').forEach(p=>{
+    const e=parseFloat(p.avgEntry?.replace('$','')||0),q=Math.abs(parseInt(p.qty)||0),c=e*100*q;
+    let mk=p.expiry||'TBD';
+    try{const d=new Date(p.expiryDate);if(!isNaN(d))mk=d.toLocaleDateString('en-US',{month:'short',year:'numeric'});}catch(e){}
+    if(!byMonth[mk])byMonth[mk]={tc:0,labels:[],pc:0};
+    byMonth[mk].pc+=c;
+  });
+  if(!Object.keys(byMonth).length){body.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--gry);padding:16px">No tranche data yet. Run Smart Calculator and send to planner.</td></tr>';return;}
+  body.innerHTML=Object.entries(byMonth).map(([m,d])=>{
+    const tot=d.tc+d.pc;
+    const vs=tot>=target?'<span class="bdg bg">Above target</span>':'<span class="bdg ba">$'+(target-tot).toFixed(0)+' short</span>';
+    const tl=d.labels.length?d.labels.map(t=>'<div class="ps">'+t.l+': $'+t.c.toFixed(0)+'<span class="bdg '+(t.s==='ready'?'bb':'ba')+'" style="margin-left:3px;font-size:9px">'+t.s+'</span></div>').join(''):'<span class="vgr">—</span>';
+    return '<tr><td class="vw">'+m+'</td><td>'+tl+'</td><td class="vg">'+( d.tc>0?'$'+d.tc.toFixed(0):'—')+'</td><td class="vg">'+( d.pc>0?'$'+d.pc.toFixed(0):'—')+'</td><td class="vg" style="font-weight:700">$'+tot.toFixed(0)+'</td><td>'+vs+'</td></tr>';
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// OPEN TRANCHE AS POSITION
+// ═══════════════════════════════════════════════════════════════════
+
+function updateTrancheSize(id, val) {
+  const t = S.tranches.find(t => t.id === id);
+  if (!t) return;
+  const newSize = parseInt(val);
+  if (isNaN(newSize) || newSize < 1) return;
+  t.size = newSize;
+  // Recalculate totalCredit if credit is known
+  if (t.credit) t.totalCredit = t.credit * 100 * newSize;
+  save();
+  // Re-render just the income projection (not full plan — avoids losing focus)
+  renderIncomeProjection();
+  renderTrancheSizer();
+  showNotice('Tranche size updated to ' + newSize + 'x');
+}
+
+function openTrancheAsPosition(id) {
+  const t=S.tranches.find(t=>t.id===id);
+  if(!t||!t.credit){alert('No credit data — run Smart Calculator first.');return;}
+  if(!confirm('Mark "'+t.label+'" as OPENED and create a position entry?'))return;
+  const today=new Date().toISOString().slice(0,10);
+  const cd=new Date(); cd.setDate(cd.getDate()+(S.account.holdDays||30));
+  let expiryDate=null;
+  try{const d=new Date(t.expiry);if(!isNaN(d))expiryDate=d.toISOString().slice(0,10);}catch(e){}
+  const totalCr=(t.credit*100*(t.size||1)).toFixed(0);
+  S.positions.push({
+    id:'p'+Date.now(), name:t.underlying+' '+t.strike, sub:t.size+'x from '+t.label,
+    type:'Credit Spread', qty:'-'+t.size, opened:today,
+    openedLabel:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'}),
+    canClose:cd.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' ('+(S.account.holdDays||30)+'d)',
+    expiryDate, expiry:t.expiry||'TBD', avgEntry:'$'+t.credit.toFixed(2),
+    mark:t.credit, openPnl:0, openPnlPct:0,
+    delta:null,gamma:null,theta:null,vega:null,iv:null,
+    status:'safe', statusLabel:'JUST OPENED',
+    action:'Hold '+(S.account.holdDays||30)+' days. Close at '+(S.account.profitTargetPct||50)+'% profit ($'+((t.credit*100*(t.size||1))*(S.account.profitTargetPct||50)/100).toFixed(0)+').',
+  });
+  t.status='open';
+  save(); renderPos(); renderPlan();
+  showNotice('Position created from "'+t.label+'"!');
+  showPg('positions');
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// WIZARD: SEND TO PLANNER (update existing or add new)
+// ═══════════════════════════════════════════════════════════════════
+
+function wzAutoLongStrike() {
+  const ss=parseFloat(el('wz-ss').value), w=WZ.width||10;
+  if(!ss||isNaN(ss))return;
+  const isCall=WZ.strategy==='bear_call';
+  const ls=isCall?ss+w:ss-w;
+  const hint=el('wz4-long-hint'); if(hint)hint.textContent=ls;
+  const la=el('wz-la'); if(la)la.placeholder='Long at $'+ls;
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// AI ANALYSIS ($5/month cap, Claude API)
+// ═══════════════════════════════════════════════════════════════════
+const AI_KEY='rhabot_ai_v1';
+function getAIBudget(){try{const s=JSON.parse(localStorage.getItem(AI_KEY)||'{}'),m=new Date().toISOString().slice(0,7);if(s.month!==m)return{month:m,spent:0,calls:0};return s;}catch(e){return{month:new Date().toISOString().slice(0,7),spent:0,calls:0};}}
+function saveAIBudget(b){localStorage.setItem(AI_KEY,JSON.stringify(b));}
+function updateAIBudgetDisplay(){const b=getAIBudget();const d=el('ai-budget-display');if(d)d.textContent='$'+b.spent.toFixed(2)+'/$5 this month';}
+
+
+function addMacroEvent() {
+  const d = el('m-date')?.value;
+  const lbl = el('m-label')?.value?.trim().toUpperCase() || 'CUSTOM';
+  const txt = el('m-txt')?.value?.trim();
+  if (!d || !txt) { alert('Please enter a date and description.'); return; }
+  const dt = new Date(d);
+  if (isNaN(dt)) { alert('Invalid date.'); return; }
+  if (!S.macroEvents) S.macroEvents = [];
+  S.macroEvents.push({y:dt.getFullYear(), m:dt.getMonth(), d:dt.getDate(), label:lbl, txt, color:'var(--pur)', custom:true});
+  save();
+  renderUserMacroList();
+  if (el('m-date')) el('m-date').value = '';
+  if (el('m-label')) el('m-label').value = '';
+  if (el('m-txt')) el('m-txt').value = '';
+  showNotice('Event added to calendar!');
+  renderDash(); // refresh dashboard timeline
+}
+
+function removeMacroEvent(idx) {
+  if (!S.macroEvents || !S.macroEvents[idx]) return;
+  S.macroEvents.splice(idx, 1);
+  save(); renderUserMacroList(); renderDash();
+}
+
+function renderUserMacroList() {
+  const el2 = document.getElementById('user-macro-list');
+  if (!el2) return;
+  const evts = S.macroEvents || [];
+  if (!evts.length) { el2.innerHTML = '<span style="color:var(--gry)">No custom events added yet.</span>'; return; }
+  el2.innerHTML = '<div style="font-size:10px;color:var(--gry);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em">Your custom events (' + evts.length + ')</div>'
+    + evts.map((ev, i) => {
+        const d = new Date(ev.y, ev.m, ev.d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+        return '<div style="display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--b0);align-items:center">'
+          +'<span class="bdg bp" style="flex-shrink:0">'+ev.label+'</span>'
+          +'<span style="flex-shrink:0;color:var(--lgr);min-width:80px">'+d+'</span>'
+          +'<span style="flex:1;color:var(--dgr)">'+ev.txt+'</span>'
+          +'<button class="btn b-gh b-sm" onclick="removeMacroEvent('+i+')" style="padding:2px 6px;font-size:10px;flex-shrink:0">✕</button>'
+          +'</div>';
+      }).join('');
+}
+
+
+function aiOpenInCalculator(strategy, underlying) {
+  // Pre-fill calculator with AI-suggested parameters
+  WZ.strategy = strategy;
+  WZ.underlying = underlying;
+  showPg('wizard');
+  // Set step to 3 (market conditions) with pre-selected strategy
+  setTimeout(() => {
+    const undEl = el('wz-underlying');
+    if (undEl) { undEl.value = underlying; wzUpdateUnderlying(); }
+    wzSelectStrategy(strategy, false);
+    // Auto-fill from market
+    wzFillFromMarket();
+    // Jump to step 2 so user sees strategy already selected
+    wzSetStep(2);
+    showNotice('AI recommendation loaded in calculator. Select risk appetite to continue.');
+  }, 200);
+}
+
+
+// ─── QR CODE SYNC ───────────────────────────────────────────────────────────
+// Strategy: compact minimal JSON → base64 → URL query param on github pages URL
+// Phone scans QR → opens URL → app detects ?sync= param → auto-imports
+
+function buildCompactSync() {
+  // Minimal field names to keep payload small
+  const compact = {
+    v: 2,
+    ts: new Date().toISOString().slice(0,10),
+    m: {
+      spy: S.market.spy, vix: S.market.vix,
+      qqq: S.market.qqq, iwm: S.market.iwm,
+    },
+    a: {
+      val: Math.round(S.account.value||0),
+      cash: Math.round(S.account.cash||0),
+      bp:   Math.round(S.account.optionsBP||0),
+      mg:   Math.round(S.account.marginAvail||0),
+      mr:   Math.round(S.account.maintReq||0),
+      tgt:  S.account.monthlyTarget||1000,
+      hd:   S.account.holdDays||30,
+      pp:   S.account.profitTargetPct||50,
+      mp:   S.account.maxTranchePct||15,
+      hr:   S.account.hedgeReservePct||20,
+    },
+    g: S.greeks ? {
+      d: S.greeks.delta, ga: S.greeks.gamma,
+      t: S.greeks.theta, ve: S.greeks.vega,
+    } : null,
+    p: (S.positions||[]).map(p => ({
+      id: p.id,
+      n:  p.name.substring(0,30),       // trim long names
+      t:  p.type.substring(0,2),        // CS=Credit Spread, LP=Long Put, etc
+      q:  p.qty,
+      o:  p.opened,
+      e:  p.expiryDate,
+      ae: p.avgEntry?.replace('$',''),
+      mk: p.mark,
+      pl: p.openPnl,
+      st: p.status,
+    })),
+    tr: (S.tranches||[]).map(t => ({
+      id: t.id,
+      l:  t.label.substring(0,20),
+      td: t.targetDate,
+      sz: t.size,
+      u:  t.underlying,
+      st: t.status,
+      cr: t.credit,
+      tc: t.totalCredit ? Math.round(t.totalCredit) : null,
+    })),
+    // trades excluded — too large, stays on each device
+  };
+  return JSON.stringify(compact, (k,v) => v === null || v === undefined ? undefined : v);
+}
+
+function expandCompactSync(compact) {
+  // Expand abbreviated sync format back to full state
+  const typeMap = {'CS':'Credit Spread','LP':'Long Put','DG':'Diagonal','EQ':'Equity',
+                   'BS':'Bear Call','DC':'Debit Spread','IC':'Iron Condor','CC':'Covered Call'};
+  const expanded = {
+    market: compact.m || {},
+    account: {
+      value: compact.a?.val, cash: compact.a?.cash,
+      optionsBP: compact.a?.bp, marginAvail: compact.a?.mg,
+      maintReq: compact.a?.mr, monthlyTarget: compact.a?.tgt||1000,
+      holdDays: compact.a?.hd||30, profitTargetPct: compact.a?.pp||50,
+      maxTranchePct: compact.a?.mp||15, hedgeReservePct: compact.a?.hr||20,
+    },
+    greeks: compact.g ? {
+      delta: compact.g.d, gamma: compact.g.ga,
+      theta: compact.g.t, vega: compact.g.ve,
+    } : {delta:null,gamma:null,theta:null,vega:null,updated:null},
+    positions: (compact.p||[]).map(p => ({
+      id: p.id, name: p.n,
+      type: typeMap[p.t] || p.t || 'Credit Spread',
+      qty: p.q, opened: p.o, expiryDate: p.e,
+      expiry: p.e ? new Date(p.e).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'TBD',
+      avgEntry: p.ae ? '$'+p.ae : '—',
+      mark: p.mk, openPnl: p.pl||0, openPnlPct: 0,
+      status: p.st||'safe', statusLabel: '—', action: 'Imported via QR sync',
+      sub: '', delta:null, gamma:null, theta:null, vega:null, iv:null,
+    })),
+    tranches: (compact.tr||[]).map(t => ({
+      id: t.id, label: t.l, targetDate: t.td,
+      size: t.sz, underlying: t.u, status: t.st,
+      credit: t.cr, totalCredit: t.tc,
+      strike: 'Use Smart Calculator', expiry:'TBD',
+      canClose: (t.hd||30)+' days from entry', notes:'Imported via QR sync',
+    })),
+    trades: S.trades || [],  // keep existing trades on device
+    macroEvents: S.macroEvents || [],
+  };
+  return expanded;
+}
+
+function generateQR() {
+  openMo('mo-qr');
+  const qrDiv   = el('qr-canvas');
+  const statusEl = el('qr-status');
+  const statusTxt = el('qr-status-txt');
+  const sizeInfo  = el('qr-size-info');
+  if (!qrDiv) return;
+
+  qrDiv.innerHTML = '';
+  if (statusEl) statusEl.style.display = 'none';
+
+  if (typeof QRCode === 'undefined') {
+    if (statusEl) { statusEl.style.display='flex'; statusTxt.textContent='QR library not loaded. Check internet connection, then try again.'; }
+    return;
+  }
+
+  try {
+    const json   = buildCompactSync();
+    const b64    = btoa(unescape(encodeURIComponent(json)));
+    const bytes  = json.length;
+    const kb     = (bytes/1024).toFixed(1);
+
+    // Build URL — if they've set up GitHub Pages, use that; otherwise use data URI
+    const ghUser = (S.account.githubUser||'').trim();
+    const baseUrl = ghUser
+      ? 'https://' + ghUser + '.github.io/rhabot'
+      : window.location.href.split('?')[0];
+    const syncUrl = baseUrl + '?sync=' + b64;
+
+    if (sizeInfo) sizeInfo.textContent = 'Payload: ' + kb + ' KB → ' + syncUrl.length + ' char URL';
+
+    if (syncUrl.length > 2900) {
+      if (statusEl) {
+        statusEl.style.display='flex';
+        statusTxt.textContent = 'URL too long (' + syncUrl.length + ' chars) for QR. Use Download Sync File instead.';
+      }
+      qrDiv.innerHTML = '<div style="padding:24px;color:#888;text-align:center;font-size:12px;max-width:220px">'
+        + 'Too much data for QR.<br><br>Use <strong>Download Sync File</strong> → save to Google Drive → open on phone → Import in RHABOT.</div>';
+      return;
+    }
+
+    new QRCode(qrDiv, {
+      text: syncUrl,
+      width: 260, height: 260,
+      colorDark: '#000000', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.L,
+    });
+
+    if (sizeInfo) sizeInfo.textContent = 'Scan → opens RHABOT on phone → auto-imports your data (' + kb + ' KB)';
+    markSyncMeta('lastExport');
+    updateSyncUI();
+
+  } catch(e) {
+    if (statusEl) { statusEl.style.display='flex'; statusTxt.textContent='Error: ' + e.message; }
+  }
+}
+
+// Auto-import from QR ?sync= URL param on page load
+function checkQRImport() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const syncParam = params.get('sync');
+    if (!syncParam) return;
+    const json = decodeURIComponent(escape(atob(syncParam)));
+    const compact = JSON.parse(json);
+    if (!compact || compact.v < 1) return;
+    // Show import prompt
+    const expanded = expandCompactSync(compact);
+    const posCount = expanded.positions?.length||0;
+    const msg = 'QR sync detected from ' + (compact.ts||'unknown date') + '\n\n'
+      + posCount + ' positions, ' + (expanded.tranches?.length||0) + ' tranches.\n\n'
+      + 'Import this data? (Your existing trade history will be kept.)';
+    if (confirm(msg)) {
+      // Merge — keep trades, replace rest
+      expanded.trades = S.trades||[];
+      S = expanded;
+      save();
+      markSyncMeta('lastImport');
+      updateSyncUI();
+      init();
+      showNotice('QR sync imported! ' + posCount + ' positions loaded.');
+      // Clean the URL
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  } catch(e) {
+    console.warn('QR import failed:', e);
+  }
+}
+
+
+function saveAPIKey() {
+  const key = el('s-api-key')?.value?.trim();
+  if (!key) { alert('Please enter an API key.'); return; }
+  if (!key.startsWith('sk-ant-')) { alert('That does not look like a valid Anthropic API key (should start with sk-ant-).'); return; }
+  localStorage.setItem('rhabot_apikey', key);
+  const statusEl = el('api-key-status');
+  if (statusEl) statusEl.textContent = '✅ API key saved (' + key.substring(0,12) + '...). AI Analysis button is now active.';
+  showNotice('✅ API key saved! AI Analysis is now active.');
+}
+
+function getAPIKey() { return localStorage.getItem('rhabot_apikey') || ''; }
+
+function updateAIButtonState() {
+  const btn = el('ai-analyze-btn');
+  if (!btn) return;
+  const hasKey = !!getAPIKey();
+  if (!hasKey) {
+    btn.style.opacity = '0.4';
+    btn.title = 'Set your Anthropic API key in Settings to enable AI Analysis';
+    btn.setAttribute('data-tip', 'Set API key in Settings → Claude AI Setup');
+  } else {
+    btn.style.opacity = '1';
+    btn.title = 'Ask Claude AI to analyze your portfolio';
+  }
+}
+
+async function runAIAnalysis(){
+  const apiKey=getAPIKey();
+  if(!apiKey){alert('No API key set. Go to Settings → Claude AI Setup to add your Anthropic API key.\n\nAll other features work without AI.');return;}
+  const b=getAIBudget();
+  if(b.spent+0.015>5.00){alert('Monthly AI budget of $5 reached ($'+b.spent.toFixed(2)+' used). Resets 1st of next month.\n\nAll dashboard features work without AI.');return;}
+  const btn=el('ai-analyze-btn');
+  if(btn){btn.textContent='Analyzing...';btn.disabled=true;}
+  const spy=S.market.spy,vix=S.market.vix;
+  const openPnl=S.positions.reduce((s,p)=>s+(p.openPnl||0),0);
+  const theta=S.positions.reduce((s,p)=>s+(p.theta||0),0);
+  const urgents=S.positions.filter(p=>p.status==='urgent');
+  const pr='You are RHABOT, an options trading analyst for a $27K retail account.\n\nTODAY: '+new Date().toLocaleDateString()+'\nMARKET: SPY=$'+(spy||'?')+' VIX='+(vix||'?')+' QQQ=$'+(S.market.qqq||'?')+' IWM=$'+(S.market.iwm||'?')+'\n\nPOSITIONS ('+S.positions.length+'):\n'+S.positions.map(p=>'- '+p.name+' | P&L: '+(p.openPnl>=0?'+':'')+'$'+p.openPnl+' | '+p.statusLabel+' | '+p.action).join('\n')+'\n\nPORTFOLIO: Open P&L $'+(openPnl>=0?'+':'')+openPnl+' | Theta: $'+theta.toFixed(0)+'/day | Urgent: '+urgents.length+'\nACCOUNT: $'+S.account.value+' | Options BP: $'+S.account.optionsBP+' | Target: $'+S.account.monthlyTarget+'/mo\nHOLD RULE: '+S.account.holdDays+'d | Profit target: '+S.account.profitTargetPct+'%\n\nProvide concise analysis (under 300 words):\n1. IMMEDIATE ACTIONS (today/this week)\n2. RISK ASSESSMENT (exposures, hedge adequacy)\n3. NEXT MOVE (what to open next and why)';
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{
+        'Content-Type':'application/json',
+        'x-api-key':apiKey,
+        'anthropic-version':'2023-06-01',
+        // Required for browser calls; still not guaranteed due to CORS/security policies
+        'anthropic-dangerous-direct-browser-access':'true',
+      },
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,messages:[{role:'user',content:pr}]})
+    });
+    const data=await resp.json().catch(()=>({}));
+    if(!resp.ok){
+      const msg = data?.error?.message || data?.message || ('HTTP '+resp.status);
+      throw new Error('API request failed: ' + msg);
+    }
+    const text=data.content?.[0]?.text||'No response received.';
+    b.spent+=0.015;b.calls=(b.calls||0)+1;saveAIBudget(b);updateAIBudgetDisplay();
+    const ov=document.createElement('div');
+    ov.style.cssText='position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(6,8,16,.92);z-index:2000;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)';
+    const box=document.createElement('div');
+    box.style.cssText='background:var(--bg2);border:1px solid var(--pur);border-radius:6px;width:640px;max-width:95vw;max-height:85vh;overflow-y:auto;padding:20px';
+    const resetD=new Date();resetD.setDate(1);resetD.setMonth(resetD.getMonth()+1);
+        // Parse AI response for strategy signals → "Open in Calculator" button
+    let detectedStrategy = null, detectedUnderlying = 'SPY';
+    const spats = [
+      {re:/bull.?put/i, s:'bull_put'}, {re:/bear.?call/i, s:'bear_call'},
+      {re:/iron.?condor/i, s:'iron_condor'}, {re:/cash.?secured.?put/i, s:'cash_put'},
+      {re:/covered.?call/i, s:'covered_call'},
+    ];
+    const upats = [{re:/QQQ/i,u:'QQQ'},{re:/IWM/i,u:'IWM'},{re:/SPY/i,u:'SPY'}];
+    spats.forEach(p=>{ if(!detectedStrategy && p.re.test(text)) detectedStrategy=p.s; });
+    upats.forEach(p=>{ if(p.re.test(text)) detectedUnderlying=p.u; });
+    const calcBtn = detectedStrategy
+      ? '<div style="margin-top:10px;padding:8px 10px;background:var(--grn-d);border:1px solid var(--grn);border-radius:3px;display:flex;align-items:center;gap:8px">'
+        +'<span style="font-size:12px;color:var(--grn2)">AI suggests opening a position —</span>'
+        +'<button onclick="aiOpenInCalculator(\''+detectedStrategy+'\',\''+detectedUnderlying+'\');document.body.lastChild.remove()" '
+          +'style="background:var(--grn-d);border:1px solid var(--grn);color:var(--grn2);padding:4px 12px;border-radius:3px;cursor:pointer;font-family:var(--fh);font-size:12px;font-weight:600">'
+          +'⚡ Open in Smart Calculator</button></div>'
+      : '';
+    box.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'
+      +'<span style="font-family:var(--fh);font-size:14px;color:var(--pur);font-weight:700">RHABOT AI Analysis</span>'
+      +'<button onclick="this.closest(\'div\').parentElement.remove()" style="background:none;border:none;color:var(--gry);cursor:pointer;font-size:18px">&#x2715;</button>'
+      +'</div>'
+      +'<div style="font-size:12px;line-height:1.8;color:var(--dgr);white-space:pre-wrap">'+text+'</div>'
+      +calcBtn
+      +'<div style="margin-top:12px;font-size:10px;color:var(--gry);border-top:1px solid var(--b0);padding-top:8px">'
+      +'Budget: $'+b.spent.toFixed(2)+' of $5.00 ('+b.calls+' calls). Resets '+resetD.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+'.</div>';
+    ov.appendChild(box);document.body.appendChild(ov);
+    ov.addEventListener('click',e=>{if(e.target===ov)ov.remove();});
+  }catch(err){
+    const m = (err && err.message) ? err.message : String(err);
+    const isFetch = /failed to fetch|networkerror|load failed/i.test(m);
+    const help = isFetch
+      ? '\n\nThis usually means the browser blocked the request (CORS), you are offline, or a VPN/adblocker/firewall blocked api.anthropic.com.\n\nFix options:\n- Try again with VPN/adblock off\n- Make sure Windows firewall allows your browser\n- If it still fails: Anthropic often blocks direct browser calls; you may need a small local proxy/server to call Anthropic securely.'
+      : '';
+    alert('AI error: '+m+help+'\n\nDashboard works without AI.');
+  }
+  finally{if(btn){btn.textContent='AI Analysis';btn.disabled=false;}}
+}
+
+function init() {
+  autoBackup();
+  checkQRImport();
+  updateAIBudgetDisplay();
+  updateAIButtonState();
+  // Pre-fill API key field if saved
+  const savedKey = getAPIKey();
+  const keyEl = el('s-api-key');
+  if (savedKey && keyEl) keyEl.placeholder = savedKey.substring(0,16)+'... (saved)';
+  const ks = el('api-key-status');
+  if (savedKey && ks) ks.textContent = '✅ API key configured ('+savedKey.substring(0,12)+'...). AI Analysis active.';
+  updateHeader();
+  updateSyncUI();
+  renderDash();
+  wzFillFromMarket();
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+    if (e.key === '/') { e.preventDefault(); showPg('wizard'); }
+    if (e.key === 'd') showPg('dashboard');
+    if (e.key === 'p') showPg('positions');
+  });
+  console.log('%cRHABOT_2026 v2 ready', 'color:#FFD700;font-size:14px;font-weight:bold');
+  console.log('Keyboard shortcuts: / = calculator, d = dashboard, p = positions');
+}
+
+init();
+</script>
+
+<!-- QR Sync Modal -->
+<div class="mo" id="mo-qr">
+  <div class="md" style="width:480px">
+    <div class="md-h">
+      <span class="md-t">📱 QR Code Sync — Mobile Import</span>
+      <button class="md-x" onclick="closeMo('mo-qr')">✕</button>
+    </div>
+    <div class="md-b">
+      <div class="al al-b" style="margin-bottom:12px;font-size:12px">
+        <span class="ai">📱</span>
+        <div>Scan this QR code with your Android phone camera to instantly import your current data. The QR encodes a download link — your phone will download the JSON file, then you import it in RHABOT on mobile.</div>
+      </div>
+      <div id="qr-status" class="al al-a" style="display:none;margin-bottom:10px"><span>⚠</span><span id="qr-status-txt"></span></div>
+      <div style="display:flex;justify-content:center;margin-bottom:16px">
+        <div id="qr-canvas" style="padding:16px;background:#fff;border-radius:8px;display:inline-block"></div>
+      </div>
+      <div style="text-align:center;margin-bottom:10px">
+        <div style="font-size:12px;color:var(--lgr);margin-bottom:6px" id="qr-size-info"></div>
+        <div style="font-size:11px;color:var(--gry)">Or use the manual method: Download Sync File → save to Google Drive → open on phone → Import in RHABOT</div>
+      </div>
+    </div>
+    <div class="md-f" style="flex-wrap:wrap;gap:8px">
+      <button class="btn b-gh" onclick="closeMo('mo-qr')">Close</button>
+      <button class="btn b-grn" onclick="manualBackup()">💾 Download Sync File instead</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
