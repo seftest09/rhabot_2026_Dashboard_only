@@ -608,6 +608,7 @@ body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;backg
         </div>
         <div class="ir2"><div class="fl"><label>Min Hold Days</label><input class="inp" id="s-hold" type="number" step="1" placeholder="30"></div><div class="fl"><label>Profit-Taking Target %</label><input class="inp" id="s-profit-pct" type="number" step="1" placeholder="50"></div></div>
         <div class="ir2"><div class="fl"><label>Max % per tranche</label><input class="inp" id="s-max-pct" type="number" step="1" placeholder="15"></div><div class="fl"><label>Hedge reserve %</label><input class="inp" id="s-hedge-res" type="number" step="1" placeholder="20"></div></div>
+        <div class="fl"><label>GitHub Username (for QR sync URL — e.g. ratan2026)</label><input class="inp" id="s-github-user" type="text" placeholder="yourusername"></div>
         <button class="btn b-pri b-blk" onclick="saveAcct()">Save Account Settings</button>
       </div>
     </div>
@@ -1431,6 +1432,7 @@ function prefillSettings() {
   fld('s-hold',a.holdDays||30); fld('s-profit-pct',a.profitTargetPct||50);
   renderUserMacroList();
   fld('s-max-pct',a.maxTranchePct||15); fld('s-hedge-res',a.hedgeReservePct||20);
+  fld('s-github-user',a.githubUser||'');
 }
 function saveMkt() {
   ['spy','vix','qqq','iwm'].forEach(k => {
@@ -1441,7 +1443,7 @@ function saveMkt() {
   showNotice('✅ Market data saved');
 }
 function saveAcct() {
-  const map = {acct:'value',cash:'cash',obp:'optionsBP',margin:'marginAvail',maint:'maintReq',target:'monthlyTarget','hold':'holdDays','profit-pct':'profitTargetPct','max-pct':'maxTranchePct','hedge-res':'hedgeReservePct'};
+  const map = {acct:'value',cash:'cash',obp:'optionsBP',margin:'marginAvail',maint:'maintReq',target:'monthlyTarget','hold':'holdDays','profit-pct':'profitTargetPct','max-pct':'maxTranchePct','hedge-res':'hedgeReservePct','github-user':'githubUser'};
   Object.entries(map).forEach(([id,key]) => {
     const v = parseFloat(el('s-'+id).value);
     if (!isNaN(v)) S.account[key] = v;
@@ -2765,73 +2767,190 @@ function aiOpenInCalculator(strategy, underlying) {
 
 
 // ─── QR CODE SYNC ───────────────────────────────────────────────────────────
+// Strategy: compact minimal JSON → base64 → URL query param on github pages URL
+// Phone scans QR → opens URL → app detects ?sync= param → auto-imports
+
+function buildCompactSync() {
+  // Minimal field names to keep payload small
+  const compact = {
+    v: 2,
+    ts: new Date().toISOString().slice(0,10),
+    m: {
+      spy: S.market.spy, vix: S.market.vix,
+      qqq: S.market.qqq, iwm: S.market.iwm,
+    },
+    a: {
+      val: Math.round(S.account.value||0),
+      cash: Math.round(S.account.cash||0),
+      bp:   Math.round(S.account.optionsBP||0),
+      mg:   Math.round(S.account.marginAvail||0),
+      mr:   Math.round(S.account.maintReq||0),
+      tgt:  S.account.monthlyTarget||1000,
+      hd:   S.account.holdDays||30,
+      pp:   S.account.profitTargetPct||50,
+      mp:   S.account.maxTranchePct||15,
+      hr:   S.account.hedgeReservePct||20,
+    },
+    g: S.greeks ? {
+      d: S.greeks.delta, ga: S.greeks.gamma,
+      t: S.greeks.theta, ve: S.greeks.vega,
+    } : null,
+    p: (S.positions||[]).map(p => ({
+      id: p.id,
+      n:  p.name.substring(0,30),       // trim long names
+      t:  p.type.substring(0,2),        // CS=Credit Spread, LP=Long Put, etc
+      q:  p.qty,
+      o:  p.opened,
+      e:  p.expiryDate,
+      ae: p.avgEntry?.replace('$',''),
+      mk: p.mark,
+      pl: p.openPnl,
+      st: p.status,
+    })),
+    tr: (S.tranches||[]).map(t => ({
+      id: t.id,
+      l:  t.label.substring(0,20),
+      td: t.targetDate,
+      sz: t.size,
+      u:  t.underlying,
+      st: t.status,
+      cr: t.credit,
+      tc: t.totalCredit ? Math.round(t.totalCredit) : null,
+    })),
+    // trades excluded — too large, stays on each device
+  };
+  return JSON.stringify(compact, (k,v) => v === null || v === undefined ? undefined : v);
+}
+
+function expandCompactSync(compact) {
+  // Expand abbreviated sync format back to full state
+  const typeMap = {'CS':'Credit Spread','LP':'Long Put','DG':'Diagonal','EQ':'Equity',
+                   'BS':'Bear Call','DC':'Debit Spread','IC':'Iron Condor','CC':'Covered Call'};
+  const expanded = {
+    market: compact.m || {},
+    account: {
+      value: compact.a?.val, cash: compact.a?.cash,
+      optionsBP: compact.a?.bp, marginAvail: compact.a?.mg,
+      maintReq: compact.a?.mr, monthlyTarget: compact.a?.tgt||1000,
+      holdDays: compact.a?.hd||30, profitTargetPct: compact.a?.pp||50,
+      maxTranchePct: compact.a?.mp||15, hedgeReservePct: compact.a?.hr||20,
+    },
+    greeks: compact.g ? {
+      delta: compact.g.d, gamma: compact.g.ga,
+      theta: compact.g.t, vega: compact.g.ve,
+    } : {delta:null,gamma:null,theta:null,vega:null,updated:null},
+    positions: (compact.p||[]).map(p => ({
+      id: p.id, name: p.n,
+      type: typeMap[p.t] || p.t || 'Credit Spread',
+      qty: p.q, opened: p.o, expiryDate: p.e,
+      expiry: p.e ? new Date(p.e).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}) : 'TBD',
+      avgEntry: p.ae ? '$'+p.ae : '—',
+      mark: p.mk, openPnl: p.pl||0, openPnlPct: 0,
+      status: p.st||'safe', statusLabel: '—', action: 'Imported via QR sync',
+      sub: '', delta:null, gamma:null, theta:null, vega:null, iv:null,
+    })),
+    tranches: (compact.tr||[]).map(t => ({
+      id: t.id, label: t.l, targetDate: t.td,
+      size: t.sz, underlying: t.u, status: t.st,
+      credit: t.cr, totalCredit: t.tc,
+      strike: 'Use Smart Calculator', expiry:'TBD',
+      canClose: (t.hd||30)+' days from entry', notes:'Imported via QR sync',
+    })),
+    trades: S.trades || [],  // keep existing trades on device
+    macroEvents: S.macroEvents || [],
+  };
+  return expanded;
+}
+
 function generateQR() {
   openMo('mo-qr');
-  const qrDiv = el('qr-canvas');
+  const qrDiv   = el('qr-canvas');
   const statusEl = el('qr-status');
   const statusTxt = el('qr-status-txt');
-  const sizeInfo = el('qr-size-info');
+  const sizeInfo  = el('qr-size-info');
   if (!qrDiv) return;
 
-  // Clear previous QR
   qrDiv.innerHTML = '';
   if (statusEl) statusEl.style.display = 'none';
 
-  // Check if QRCode library loaded
   if (typeof QRCode === 'undefined') {
-    if (statusEl) { statusEl.style.display='flex'; statusTxt.textContent = 'QRCode library not loaded. Use "Download Sync File" instead.'; }
+    if (statusEl) { statusEl.style.display='flex'; statusTxt.textContent='QR library not loaded. Check internet connection, then try again.'; }
     return;
   }
-
-  // Encode the state as a data: URI JSON
-  // QR codes max out at ~2KB practical limit — so we encode just critical data
-  const syncData = {
-    v: 1,
-    ts: new Date().toISOString(),
-    market: S.market,
-    account: S.account,
-    positions: S.positions,
-    tranches: S.tranches,
-    macroEvents: S.macroEvents || [],
-    greeks: S.greeks,
-  };
-  // trades are excluded from QR (too large) — they stay in Trade History on each device
-  const json = JSON.stringify(syncData);
-  const bytes = new TextEncoder().encode(json).length;
-  const kb = (bytes/1024).toFixed(1);
-
-  if (sizeInfo) sizeInfo.textContent = 'Data size: ' + kb + ' KB';
-
-  if (bytes > 2800) {
-    // Too large for reliable QR — show warning and offer download instead
-    if (statusEl) {
-      statusEl.style.display = 'flex';
-      statusTxt.textContent = 'Data too large for QR (' + kb + ' KB). Use Download Sync File instead — save to Google Drive and import on phone.';
-    }
-    qrDiv.innerHTML = '<div style="padding:20px;color:#666;text-align:center;font-size:12px">Data too large for QR code.<br>Use the Download Sync File button below.</div>';
-    return;
-  }
-
-  // Encode as base64 data URI so phone can open it
-  const b64 = btoa(unescape(encodeURIComponent(json)));
-  const dataUri = 'data:application/json;base64,' + b64;
 
   try {
+    const json   = buildCompactSync();
+    const b64    = btoa(unescape(encodeURIComponent(json)));
+    const bytes  = json.length;
+    const kb     = (bytes/1024).toFixed(1);
+
+    // Build URL — if they've set up GitHub Pages, use that; otherwise use data URI
+    const ghUser = (S.account.githubUser||'').trim();
+    const baseUrl = ghUser
+      ? 'https://' + ghUser + '.github.io/rhabot'
+      : window.location.href.split('?')[0];
+    const syncUrl = baseUrl + '?sync=' + b64;
+
+    if (sizeInfo) sizeInfo.textContent = 'Payload: ' + kb + ' KB → ' + syncUrl.length + ' char URL';
+
+    if (syncUrl.length > 2900) {
+      if (statusEl) {
+        statusEl.style.display='flex';
+        statusTxt.textContent = 'URL too long (' + syncUrl.length + ' chars) for QR. Use Download Sync File instead.';
+      }
+      qrDiv.innerHTML = '<div style="padding:24px;color:#888;text-align:center;font-size:12px;max-width:220px">'
+        + 'Too much data for QR.<br><br>Use <strong>Download Sync File</strong> → save to Google Drive → open on phone → Import in RHABOT.</div>';
+      return;
+    }
+
     new QRCode(qrDiv, {
-      text: dataUri,
-      width: 256,
-      height: 256,
-      colorDark: '#000000',
-      colorLight: '#ffffff',
-      correctLevel: QRCode.CorrectLevel.M,
+      text: syncUrl,
+      width: 260, height: 260,
+      colorDark: '#000000', colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.L,
     });
-    if (sizeInfo) sizeInfo.textContent = 'Data: ' + kb + ' KB — Scan with phone camera, then import in RHABOT Settings';
+
+    if (sizeInfo) sizeInfo.textContent = 'Scan → opens RHABOT on phone → auto-imports your data (' + kb + ' KB)';
     markSyncMeta('lastExport');
     updateSyncUI();
+
   } catch(e) {
-    if (statusEl) { statusEl.style.display='flex'; statusTxt.textContent = 'QR generation failed: ' + e.message + '. Use Download Sync File instead.'; }
+    if (statusEl) { statusEl.style.display='flex'; statusTxt.textContent='Error: ' + e.message; }
   }
 }
+
+// Auto-import from QR ?sync= URL param on page load
+function checkQRImport() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const syncParam = params.get('sync');
+    if (!syncParam) return;
+    const json = decodeURIComponent(escape(atob(syncParam)));
+    const compact = JSON.parse(json);
+    if (!compact || compact.v < 1) return;
+    // Show import prompt
+    const expanded = expandCompactSync(compact);
+    const posCount = expanded.positions?.length||0;
+    const msg = 'QR sync detected from ' + (compact.ts||'unknown date') + '\n\n'
+      + posCount + ' positions, ' + (expanded.tranches?.length||0) + ' tranches.\n\n'
+      + 'Import this data? (Your existing trade history will be kept.)';
+    if (confirm(msg)) {
+      // Merge — keep trades, replace rest
+      expanded.trades = S.trades||[];
+      S = expanded;
+      save();
+      markSyncMeta('lastImport');
+      updateSyncUI();
+      init();
+      showNotice('QR sync imported! ' + posCount + ' positions loaded.');
+      // Clean the URL
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  } catch(e) {
+    console.warn('QR import failed:', e);
+  }
+}
+
 
 function saveAPIKey() {
   const key = el('s-api-key')?.value?.trim();
@@ -2935,6 +3054,7 @@ async function runAIAnalysis(){
 
 function init() {
   autoBackup();
+  checkQRImport();
   updateAIBudgetDisplay();
   updateAIButtonState();
   // Pre-fill API key field if saved
