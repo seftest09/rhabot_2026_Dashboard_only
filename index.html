@@ -2989,7 +2989,75 @@ async function runAIAnalysis(){
   const openPnl=S.positions.reduce((s,p)=>s+(p.openPnl||0),0);
   const theta=S.positions.reduce((s,p)=>s+(p.theta||0),0);
   const urgents=S.positions.filter(p=>p.status==='urgent');
-  const pr='You are RHABOT, an options trading analyst for a $27K retail account.\n\nTODAY: '+new Date().toLocaleDateString()+'\nMARKET: SPY=$'+(spy||'?')+' VIX='+(vix||'?')+' QQQ=$'+(S.market.qqq||'?')+' IWM=$'+(S.market.iwm||'?')+'\n\nPOSITIONS ('+S.positions.length+'):\n'+S.positions.map(p=>'- '+p.name+' | P&L: '+(p.openPnl>=0?'+':'')+'$'+p.openPnl+' | '+p.statusLabel+' | '+p.action).join('\n')+'\n\nPORTFOLIO: Open P&L $'+(openPnl>=0?'+':'')+openPnl+' | Theta: $'+theta.toFixed(0)+'/day | Urgent: '+urgents.length+'\nACCOUNT: $'+S.account.value+' | Options BP: $'+S.account.optionsBP+' | Target: $'+S.account.monthlyTarget+'/mo\nHOLD RULE: '+S.account.holdDays+'d | Profit target: '+S.account.profitTargetPct+'%\n\nProvide concise analysis (under 300 words):\n1. IMMEDIATE ACTIONS (today/this week)\n2. RISK ASSESSMENT (exposures, hedge adequacy)\n3. NEXT MOVE (what to open next and why)';
+
+  // ── Build rich AI prompt with full context ────────────────────────────────
+  const holdDays   = S.account.holdDays || 30;
+  const profPct    = S.account.profitTargetPct || 50;
+  const hResPct    = S.account.hedgeReservePct || 20;
+  const bp         = S.account.optionsBP || 0;
+  const hRes       = Math.max(1500, bp * hResPct / 100);
+  const deployable = Math.max(0, bp - hRes);
+  const mps        = 890; // margin per spread estimate
+  const maxContracts = Math.floor(deployable / mps);
+  const monthlyTarget = S.account.monthlyTarget || 1000;
+  const creditCollected = S.positions.filter(p=>p.type==='Credit Spread')
+    .reduce((s,p)=>s+parseCreditFromAvgEntry(p.avgEntry)*100*Math.abs(parseQty(p.qty)),0);
+  const incomeGap  = Math.max(0, monthlyTarget - creditCollected);
+
+  // Pending tranches
+  const pending = S.tranches.filter(t=>t.status==='pending'||t.status==='planned');
+  const trancheLines = pending.length
+    ? pending.map(t=>'- '+t.label+' ('+t.underlying+'): target '+t.targetDate+', size '+t.size+'x, status: '+t.status).join('\n')
+    : '(none)';
+
+  // Next macro events (next 30 days)
+  const today30 = new Date(); today30.setDate(today30.getDate()+30);
+  const upcomingMacro = getMacro()
+    .map(ev=>({date:new Date(ev.y,ev.m,ev.d),label:ev.label,txt:ev.txt.substring(0,50)}))
+    .filter(ev=>ev.date>=new Date()&&ev.date<=today30)
+    .sort((a,b)=>a.date-b.date)
+    .slice(0,8)
+    .map(ev=>'- '+ev.label+' '+ev.date.toLocaleDateString('en-US',{month:'short',day:'numeric'})+': '+ev.txt)
+    .join('\n');
+
+  // Next clean entry window
+  const todayNC = new Date(); todayNC.setHours(0,0,0,0);
+  const cw = nextCleanWindow(todayNC);
+  const cwStr = cw ? cw.toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'}) : 'unknown';
+
+  // Position status using dynamic calculator
+  const posLines = S.positions.map(p=>{
+    const ds = calcPositionStatus(p);
+    const held = p.opened ? Math.round((new Date()-new Date(p.opened))/86400000) : '?';
+    return '- '+p.name+' | P&L: '+(p.openPnl>=0?'+':'')+'$'+p.openPnl
+      +' | Status: '+ds.label+' | Held: '+held+'d'
+      +(p.expiryDate?' | DTE: '+Math.round((new Date(p.expiryDate)-new Date())/86400000):'')
+      +(p.mark?' | Mark: $'+p.mark:'');
+  }).join('\n');
+
+  const pr = 'You are RHABOT, an income-focused options trading assistant for a retail account.'
+    +'\n\nCRITICAL RULE: The account has a '+holdDays+'-day minimum hold rule — positions CANNOT be closed before '+holdDays+' days regardless of profit. Profit-taking target is '+profPct+'% of max credit after '+holdDays+' days.'
+    +'\n\nTODAY: '+new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})
+    +'\nMARKET: SPY=$'+(spy||'?')+' VIX='+(vix||'?')+' QQQ=$'+(S.market.qqq||'?')+' IWM=$'+(S.market.iwm||'?')
+    +'\nVIX CONTEXT: '+(vix>28?'EXTREME FEAR — consider iron condors or wait':vix>22?'ELEVATED — iron condors or bull puts both work':vix>15?'NORMAL — bull put spreads ideal':vix>0?'LOW — premium thin, use closer strikes':'unknown')
+    +'\n\nACCOUNT:'
+    +'\n- Total value: $'+S.account.value
+    +'\n- Options buying power: $'+bp+' (this is what Robinhood shows as available AFTER existing margin)'
+    +'\n- Hedge reserve (keep free): $'+hRes.toFixed(0)+' ('+hResPct+'% of BP)'
+    +'\n- DEPLOYABLE RIGHT NOW: $'+deployable.toFixed(0)+' = approx '+maxContracts+' spreads at ~$'+mps+' margin each'
+    +'\n- Monthly income target: $'+monthlyTarget+'/mo'
+    +'\n- Credit collected so far: $'+creditCollected.toFixed(0)
+    +'\n- INCOME GAP remaining: $'+incomeGap.toFixed(0)+' still needed this month'
+    +'\n\nOPEN POSITIONS ('+S.positions.length+'):\n'+posLines
+    +'\n\nPORTFOLIO: Open P&L $'+(openPnl>=0?'+':'')+openPnl+' | Net theta: $'+theta.toFixed(0)+'/day | Urgent: '+urgents.length
+    +'\n\nSTAGGER PLANNER — pending tranches:\n'+trancheLines
+    +'\n\nUPCOMING MACRO EVENTS (next 30 days):\n'+upcomingMacro
+    +'\n\nNEXT CLEAN ENTRY WINDOW (no major events ±3 days): '+cwStr
+    +'\n\nYOUR ANALYSIS MUST ANSWER THESE SPECIFIC QUESTIONS:'
+    +'\n1. IMMEDIATE ACTIONS — what to do TODAY or this week. If deployable BP > $2000 and income gap > $0, explicitly say whether to open a position NOW or wait, and exactly why.'
+    +'\n2. RISK ASSESSMENT — current exposures, is the XSP hedge still adequate, delta balance.'
+    +'\n3. NEXT TRADE — give a SPECIFIC recommendation: underlying, strategy type, target delta, suggested DTE, number of contracts based on the $'+deployable.toFixed(0)+' deployable. Say exactly which date to enter and why that date specifically.'
+    +'\nBe direct and specific. If the answer is "open a trade now", say so clearly with the exact parameters. Under 350 words.';
   try{
     const resp=await fetch('https://api.anthropic.com/v1/messages',{
       method:'POST',
