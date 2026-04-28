@@ -304,7 +304,7 @@ body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;backg
           <th>Expiry</th><th>DTE</th><th>Entry</th>
           <th>Mark <span style="color:var(--blu);font-size:11px;font-style:italic">(edit)</span></th>
           <th>Open P&L $</th><th>Open P&L %</th>
-          <th>Δ</th><th>Θ/day</th><th>IV%</th>
+          <th>Δ <span style="color:var(--blu);font-size:9px">(edit)</span></th><th>Θ/day <span style="color:var(--blu);font-size:9px">(edit)</span></th><th>IV% <span style="color:var(--blu);font-size:9px">(edit)</span></th>
           <th>Status</th><th>Action</th>
         </tr></thead>
         <tbody id="full-pos-body"></tbody>
@@ -1509,7 +1509,7 @@ function renderDash() {
         const dynStatus = calcPositionStatus(p);
         const sC = dynStatus.cls;
         const dte = getDTE(p.expiryDate);
-        return `<tr><td><div class="pn">${p.name}</div><div class="ps">${p.sub}</div></td><td class="${pC}" style="font-family:var(--fm)">${p.openPnl>=0?'+':''}$${Math.abs(p.openPnl).toLocaleString()}</td><td><span class="bdg ${sC}">${dynStatus.label}</span></td><td class="vgr">${dte}</td></tr>`;
+        return `<tr><td><div class="pn">${p.name}</div><div class="ps">${p.sub}</div></td><td class="${pC} pos-pnl" style="font-family:var(--fm)">${p.openPnl>=0?'+':''}$${Math.abs(p.openPnl).toLocaleString()}</td><td><span class="bdg ${sC}">${dynStatus.label}</span></td><td class="vgr">${dte}</td></tr>`;
       }).join('');
     }
   }
@@ -1542,19 +1542,56 @@ function calcPositionStatus(p) {
     };
   }
 
-  // Diagonal spread — special case
+  // Diagonal spread — must respect hold rule AND both legs are a unit
   if (p.type === 'Diagonal') {
     const exp = p.expiryDate ? new Date(p.expiryDate) : null;
     const dteVal = exp ? Math.round((exp-today)/86400000) : null;
-    if (dteVal !== null && dteVal <= 14) {
-      return {label:'🔴 CLOSE SOON — <14 DTE', cls:'br',
-        action:'Close both legs together. Net position +$3,521. See Analysis tab.'};
+
+    // Check hold rule — diagonals may have split open dates (use earliest opened)
+    const od = p.opened ? new Date(p.opened) : null;
+    const canCloseDate = od ? new Date(od.getTime() + hold*86400000) : null;
+    const holdExpired = canCloseDate && canCloseDate <= today;
+    const daysToHold = canCloseDate ? Math.max(0, Math.round((canCloseDate-today)/86400000)) : null;
+    const netPnl = p.openPnl || 0;
+    const pnlStr = (netPnl>=0?'+':'') + '$' + Math.abs(netPnl).toLocaleString();
+
+    // Expiry week + hold expired = genuine emergency to close
+    if (dteVal !== null && dteVal <= 7 && holdExpired) {
+      return {label:'🔴 EXPIRY WEEK — CLOSE NOW', cls:'br',
+        action:'Hold expired AND <7 DTE. Close BOTH legs together immediately. Net P&L: '+pnlStr+'.'};
     }
-    if (dteVal !== null && dteVal <= 21) {
-      return {label:'⚠ MANAGE — <21 DTE', cls:'ba',
-        action:'Close or roll before assignment risk increases. See Analysis tab.'};
+
+    // Expiry < 14 but hold NOT yet expired — this is the misleading case
+    if (dteVal !== null && dteVal <= 14 && !holdExpired) {
+      return {label:'⚠ HOLD ACTIVE — close from '+
+        (canCloseDate?canCloseDate.toLocaleDateString('en-US',{month:'short',day:'numeric'}):'May 1'),
+        cls:'ba',
+        action:'Hold rule: '+(daysToHold||'?')+' more days until eligible to close. Net P&L: '+pnlStr
+          +'. Both legs must be closed together as a unit — cannot close one without the other.'
+          +' If SPY moves sharply before then, your long leg provides protection.'};
     }
-    return {label:'⚠ MONITOR diagonal', cls:'ba', action: p.action};
+
+    // Expiry < 14, hold expired
+    if (dteVal !== null && dteVal <= 14 && holdExpired) {
+      return {label:'⚠ MANAGE — close soon', cls:'ba',
+        action:'Hold expired. Close BOTH legs together. Net P&L: '+pnlStr
+          +'. Do not close legs independently — short leg needs long leg as protection.'};
+    }
+
+    // Expiry < 21, hold expired
+    if (dteVal !== null && dteVal <= 21 && holdExpired) {
+      return {label:'⚠ PLAN EXIT — <21 DTE', cls:'ba',
+        action:'Hold expired. Plan to close both legs together soon. Net P&L: '+pnlStr+'.'};
+    }
+
+    // Normal — hold still active, DTE fine
+    if (!holdExpired && daysToHold !== null) {
+      return {label:'⏳ HOLDING — '+daysToHold+'d to close', cls:'ba',
+        action:'Hold expires in '+daysToHold+' days. Net P&L: '+pnlStr
+          +'. Both legs are a unit — plan to close together.'};
+    }
+
+    return {label:'⚠ MONITOR diagonal', cls:'ba', action: p.action||'Monitor both legs.'};
   }
 
   // Credit spreads — the main logic
@@ -1640,8 +1677,15 @@ function renderPos() {
     const sC  = _ds.cls;
     const tC  = p.theta > 0 ? 'vg' : 'vr';
     const rowC = _ds.cls === 'br' ? 'tr-urgent' : '';
-    const markCell = p.mark != null ? `<input class="inp" type="number" step="0.01" value="${p.mark}" onchange="updateMark('${p.id}',this.value)" style="width:72px;padding:3px 6px;font-size:13px">` : '<span class="vgr" style="font-size:11px">Multi-leg</span>';
-    return `<tr class="${rowC}">
+    const markHint = (p.type==='Diagonal'||p.type==='Iron Condor') ? 'net mark' : '';
+    const markVal  = p.mark != null ? p.mark : '';
+    const markCell = '<input type="number" step="0.01" value="'+markVal+'"'
+      +' onchange="updateMark(\''+p.id+'\',this.value)"'
+      +' style="width:72px;padding:3px 5px;font-size:11px;background:var(--bg2);border:1px solid var(--b1);border-radius:3px;color:var(--blu2);font-family:var(--fm)"'
+      +' placeholder="'+(markHint||'mid')+'"'
+      +' title="'+(markHint?'Enter NET combined position value (long minus short leg)':'Enter current bid/mid price from broker')+'">'
+      +(markHint?'<div style="font-size:9px;color:var(--gry)">'+markHint+'</div>':'');
+    return `<tr class="${rowC}" data-pos-id="${p.id}">
       <td><div class="pn">${p.name}</div><div class="ps" style="max-width:160px">${p.sub}</div></td>
       <td><span class="bdg bgr" style="font-size:11px">${p.type}</span></td>
       <td class="vw">${p.qty}</td>
@@ -1652,10 +1696,19 @@ function renderPos() {
       <td class="vgr" style="font-size:11px">${p.avgEntry}</td>
       <td>${markCell}</td>
       <td class="${pC}" style="font-family:var(--fm)">${p.openPnl>=0?'+':''}$${Math.abs(p.openPnl).toLocaleString()}</td>
-      <td class="${pC}">${p.openPnl>=0?'+':''}${p.openPnlPct.toFixed(1)}%</td>
-      <td class="${p.delta>0?'vg':'vr'}" style="font-size:12px">${p.delta?.toFixed(2)||'—'}</td>
-      <td class="${tC}" style="font-size:12px">${p.theta!=null?(p.theta>0?'+':'')+p.theta.toFixed(2):'—'}</td>
-      <td class="va" style="font-size:12px">${p.iv!=null?p.iv.toFixed(1)+'%':'—'}</td>
+      <td class="${pC} pos-pnl-pct">${p.openPnl>=0?'+':''}${p.openPnlPct.toFixed(1)}%</td>
+      <td><input type="number" step="0.01" value="${p.delta||''}"
+        onchange="updatePosGreek('${p.id}','delta',this.value)"
+        style="width:52px;background:var(--bg2);border:1px solid var(--b1);border-radius:2px;padding:2px 4px;color:${p.delta>0?'var(--grn)':p.delta<0?'var(--red)':'var(--gry)'};font-size:11px;font-family:var(--fm)"
+        placeholder="Δ"></td>
+      <td><input type="number" step="0.01" value="${p.theta||''}"
+        onchange="updatePosGreek('${p.id}','theta',this.value)"
+        style="width:52px;background:var(--bg2);border:1px solid var(--b1);border-radius:2px;padding:2px 4px;color:${p.theta>0?'var(--grn)':'var(--gry)'};font-size:11px;font-family:var(--fm)"
+        placeholder="θ"></td>
+      <td><input type="number" step="0.1" value="${p.iv||''}"
+        onchange="updatePosGreek('${p.id}','iv',this.value)"
+        style="width:46px;background:var(--bg2);border:1px solid var(--b1);border-radius:2px;padding:2px 4px;color:var(--amb);font-size:11px;font-family:var(--fm)"
+        placeholder="IV%"></td>
       <td><span class="bdg ${_ds.cls}">${_ds.label}</span></td>
       <td style="font-size:11px;color:var(--cyn2);max-width:130px;line-height:1.4">${_ds.action}</td>
     </tr>`;
@@ -1673,29 +1726,66 @@ function renderPos() {
   el2('g-theta-s', 'Auto-sum: ' + autoTheta.toFixed(2) + '/day');
 }
 
+
+function updatePosGreek(id, field, val) {
+  const pos = S.positions.find(p => p.id === id);
+  if (!pos) return;
+  const v = parseFloat(val);
+  pos[field] = isNaN(v) ? null : v;
+  save();
+  // Update portfolio theta auto-sum in header
+  updateHeader();
+  // Update portfolio greeks panel theta display
+  const autoTheta = S.positions.reduce((s,p)=>s+(p.theta||0),0);
+  el2('g-theta', (autoTheta>=0?'+':'')+'$'+autoTheta.toFixed(2)+'/day');
+  el2('g-theta-s','Auto-sum: '+autoTheta.toFixed(2)+'/day');
+}
+
 function updateMark(id, val) {
   const pos = S.positions.find(p => p.id === id);
   if (!pos) return;
   const newMark = parseFloat(val);
   if (isNaN(newMark)) return;
   pos.mark = newMark;
-  if (pos.type === 'Credit Spread') {
-    const entry = parseFloat(pos.avgEntry.replace('$',''));
-    const contracts = Math.abs(parseInt(pos.qty)||1);
-    pos.openPnl = Math.round((entry - newMark) * 100 * contracts);
-    pos.openPnlPct = (entry - newMark) / entry * 100;
-  } else if (pos.type === 'Long Put' || pos.type === 'Debit Spread') {
-    const entry = parseFloat(pos.avgEntry.replace('$',''));
-    pos.openPnl = Math.round((newMark - entry) * 100);
-    pos.openPnlPct = (newMark - entry) / entry * 100;
+
+  const entry = parseFloat((pos.avgEntry||'0').replace('$','').replace(',','')) || 0;
+  const contracts = Math.abs(parseInt(pos.qty)||1);
+
+  if (pos.type === 'Credit Spread' || pos.type === 'Bear Call Spread') {
+    pos.openPnl    = Math.round((entry - newMark) * 100 * contracts);
+    pos.openPnlPct = entry > 0 ? (entry - newMark) / entry * 100 : 0;
+  } else if (pos.type === 'Long Put' || pos.type === 'Debit Spread' || pos.type === 'Long Call') {
+    pos.openPnl    = Math.round((newMark - entry) * 100 * contracts);
+    pos.openPnlPct = entry > 0 ? (newMark - entry) / entry * 100 : 0;
   } else if (pos.type === 'Equity') {
-    const entry = parseFloat(pos.avgEntry.replace('$',''));
-    const qty = parseInt(pos.qty) || 30;
-    pos.openPnl = Math.round((newMark - entry) * qty);
-    pos.openPnlPct = (newMark - entry) / entry * 100;
+    const qty = Math.abs(parseInt(pos.qty)||1);
+    pos.openPnl    = Math.round((newMark - entry) * qty);
+    pos.openPnlPct = entry > 0 ? (newMark - entry) / entry * 100 : 0;
+  } else {
+    // Diagonal, Iron Condor — net mark entered directly vs net entry
+    pos.openPnl    = Math.round((newMark - entry) * 100 * contracts);
+    pos.openPnlPct = entry > 0 ? (newMark - entry) / entry * 100 : 0;
   }
-  save(); updateHeader();
+
+  save();
+  // Update P&L cells instantly in the same row without full re-render
+  const row = document.querySelector('[data-pos-id="'+id+'"]');
+  if (row) {
+    const pnlEl    = row.querySelector('.pos-pnl');
+    const pnlPctEl = row.querySelector('.pos-pnl-pct');
+    if (pnlEl) {
+      pnlEl.textContent = (pos.openPnl>=0?'+':'') + '$' + Math.abs(pos.openPnl).toLocaleString();
+      pnlEl.className = 'pos-pnl ' + (pos.openPnl>=0?'vg':'vr');
+    }
+    if (pnlPctEl) {
+      pnlPctEl.textContent = (pos.openPnlPct>=0?'+':'') + pos.openPnlPct.toFixed(1) + '%';
+      pnlPctEl.className = 'pos-pnl-pct ' + (pos.openPnlPct>=0?'vg':'vr');
+    }
+  }
+  updateHeader();
+  renderDash();
 }
+
 
 function saveGreeks() {
   const g = S.greeks;
