@@ -1677,13 +1677,13 @@ function renderPos() {
     const sC  = _ds.cls;
     const tC  = p.theta > 0 ? 'vg' : 'vr';
     const rowC = _ds.cls === 'br' ? 'tr-urgent' : '';
-    const markHint = (p.type==='Diagonal'||p.type==='Iron Condor') ? 'net mark' : '';
+    const markHint = p.type==='Diagonal' ? 'long−short' : p.type==='Iron Condor' ? 'net mark' : '';
     const markVal  = p.mark != null ? p.mark : '';
     const markCell = '<input type="number" step="0.01" value="'+markVal+'"'
       +' onchange="updateMark(\''+p.id+'\',this.value)"'
       +' style="width:72px;padding:3px 5px;font-size:11px;background:var(--bg2);border:1px solid var(--b1);border-radius:3px;color:var(--blu2);font-family:var(--fm)"'
       +' placeholder="'+(markHint||'mid')+'"'
-      +' title="'+(markHint?'Enter NET combined position value (long minus short leg)':'Enter current bid/mid price from broker')+'">'
+      +' title="'+(markHint?'Diagonal: enter (long 590C mark) minus (short 680C ask to close). E.g. $128.57 - $36 = $92.57':'Enter current bid/mid price from broker')+'">'
       +(markHint?'<div style="font-size:9px;color:var(--gry)">'+markHint+'</div>':'');
     return `<tr class="${rowC}" data-pos-id="${p.id}">
       <td><div class="pn">${p.name}</div><div class="ps" style="max-width:160px">${p.sub}</div></td>
@@ -1727,6 +1727,30 @@ function renderPos() {
 }
 
 
+
+// Parse net entry cost/credit from avgEntry field
+// '$1.21'          → credit spread: returns +1.21 (credit received)
+// '$5.80/$63.00'   → diagonal: short/long, net = 63.00 - 5.80 = 57.20 (debit paid)
+// '$63.00/$5.80'   → same structure: long/short (depends on context)
+function parseNetEntry(avgEntry, posType) {
+  if (!avgEntry) return 0;
+  const clean = avgEntry.replace(/[$,]/g,'');
+  if (clean.includes('/')) {
+    const parts = clean.split('/').map(Number).filter(n => !isNaN(n));
+    if (parts.length < 2) return parts[0]||0;
+    if (posType === 'Diagonal') {
+      // Format: '$shortCredit/$longCost' e.g. '$5.80/$63.00'
+      // Short sold = +5.80, Long bought = -63.00, Net = -57.20 (debit)
+      const shortCredit = parts[0];  // $5.80 received
+      const longCost    = parts[1];  // $63.00 paid
+      return longCost - shortCredit; // 57.20 = net debit paid
+    }
+    // Iron condor or other: average the two
+    return (parts[0] + parts[1]) / 2;
+  }
+  return parseFloat(clean) || 0;
+}
+
 function updatePosGreek(id, field, val) {
   const pos = S.positions.find(p => p.id === id);
   if (!pos) return;
@@ -1761,10 +1785,19 @@ function updateMark(id, val) {
     const qty = Math.abs(parseInt(pos.qty)||1);
     pos.openPnl    = Math.round((newMark - entry) * qty);
     pos.openPnlPct = entry > 0 ? (newMark - entry) / entry * 100 : 0;
+  } else if (pos.type === 'Diagonal') {
+    // Diagonal: avgEntry is '$shortCredit/$longCost' e.g. '$5.80/$63.00'
+    // Net debit paid = longCost - shortCredit = 63.00 - 5.80 = 57.20
+    // Current mark = net value of structure (long mark - short cost to close)
+    // P&L = (currentMark - netDebitPaid) * 100 * contracts
+    const netDebit = parseNetEntry(pos.avgEntry, 'Diagonal');
+    pos.openPnl    = Math.round((newMark - netDebit) * 100 * contracts);
+    pos.openPnlPct = netDebit > 0 ? (newMark - netDebit) / netDebit * 100 : 0;
   } else {
-    // Diagonal, Iron Condor — net mark entered directly vs net entry
-    pos.openPnl    = Math.round((newMark - entry) * 100 * contracts);
-    pos.openPnlPct = entry > 0 ? (newMark - entry) / entry * 100 : 0;
+    // Iron Condor and others — use parsed entry
+    const netEntry = parseNetEntry(pos.avgEntry, pos.type);
+    pos.openPnl    = Math.round((newMark - netEntry) * 100 * contracts);
+    pos.openPnlPct = netEntry > 0 ? (newMark - netEntry) / netEntry * 100 : 0;
   }
 
   save();
