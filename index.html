@@ -305,7 +305,7 @@ body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;backg
           <th>Mark <span style="color:var(--blu);font-size:11px;font-style:italic">(edit)</span></th>
           <th>Open P&L $</th><th>Open P&L %</th>
           <th>Δ <span style="color:var(--blu);font-size:9px">(edit)</span></th><th>Θ/day <span style="color:var(--blu);font-size:9px">(edit)</span></th><th>IV% <span style="color:var(--blu);font-size:9px">(edit)</span></th>
-          <th>Status</th><th>Action</th>
+          <th>Status</th><th>Action</th><th></th><th></th>
         </tr></thead>
         <tbody id="full-pos-body"></tbody>
       </table>
@@ -350,36 +350,73 @@ body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;backg
   <div class="wz on" id="wz-1">
     <div class="step-box">
       <div class="step-q">What do you want to do?</div>
-      <div class="step-hint">I'll analyze your portfolio and the market to recommend the exact next move.</div>
+      <div class="step-hint">I read your portfolio, VIX, and our strategy rules to recommend the right move — including which strategy and DTE to use.</div>
       <div class="risk-btns">
-        <div class="risk-btn" onclick="wzSetIntent('open')"><div class="rb-icon">📈</div><div class="rb-label">Open New Position</div><div class="rb-sub">Find the best new credit spread to open based on current market conditions</div></div>
-        <div class="risk-btn" onclick="wzSetIntent('analyze')"><div class="rb-icon">🔍</div><div class="rb-label">Analyze Existing</div><div class="rb-sub">Review current positions and get recommendations on what to close, hold, or hedge</div></div>
-        <div class="risk-btn" onclick="wzSetIntent('hedge')"><div class="rb-icon">🛡</div><div class="rb-label">Add a Hedge</div><div class="rb-sub">Find the right hedge trade based on current risk exposure and available cash</div></div>
+        <div class="risk-btn" onclick="wzSetIntent('open')"><div class="rb-icon">📈</div><div class="rb-label">Open New Position</div><div class="rb-sub">Strategy + DTE auto-selected based on VIX, portfolio balance, and your 30-day hold rule</div></div>
+        <div class="risk-btn" onclick="wzSetIntent('analyze')"><div class="rb-icon">🔍</div><div class="rb-label">Analyze Existing</div><div class="rb-sub">Full portfolio review — what to close, hold, lock profit, or hedge</div></div>
+        <div class="risk-btn" onclick="wzSetIntent('hedge')"><div class="rb-icon">🛡</div><div class="rb-label">Lock Profit / Hedge</div><div class="rb-sub">Box an existing gain or protect a position moving against you</div></div>
       </div>
     </div>
-    <div class="al al-b" style="font-size:13px"><span class="ai">💡</span><div>The wizard reads your current positions, P&L, and market conditions automatically. You only need to look up one or two values from your broker's option chain.</div></div>
+    <div id="wz1-market-panel" style="display:none;margin-top:12px">
+      <div class="sh" style="margin-bottom:8px">📡 Market read &amp; strategy recommendation</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px">
+        <div class="st cb"><div class="sl">VIX environment</div><div class="sv" id="wz1-vix-val" style="font-size:14px">—</div><div class="ss" id="wz1-vix-lbl">—</div></div>
+        <div class="st cg"><div class="sl">Recommended strategy</div><div class="sv" id="wz1-strat-val" style="font-size:12px;line-height:1.3">—</div><div class="ss" id="wz1-strat-dte">—</div></div>
+        <div class="st ca"><div class="sl">Income gap this month</div><div class="sv va" id="wz1-gap-val">—</div><div class="ss" id="wz1-gap-lbl">—</div></div>
+      </div>
+      <div id="wz1-strat-reason" style="font-size:12px;color:var(--lgr);padding:8px 10px;background:var(--bg1);border-radius:3px;line-height:1.7;margin-bottom:8px"></div>
+      <div id="wz1-strat-warning" style="display:none"></div>
+    </div>
+    <div class="al al-b" style="font-size:12px;margin-top:10px"><span class="ai">💡</span><div><strong>60 DTE is the default</strong> for your account — with a 30-day hold rule, any reactive hedge opened on day 29 still has 31 DTE left, so both legs run their full hold with no orphaned position. Iron condor both legs opened same day = both holds expire same day.</div></div>
   </div>
-
-  <!-- STEP 2: Risk appetite -->
+  <!-- STEP 2: Strategy confirm + Risk appetite -->
   <div class="wz" id="wz-2">
+    <!-- Strategy block -->
     <div class="step-box">
-      <div class="step-q">What's your risk appetite for this trade?</div>
-      <div class="step-hint" id="wz2-context"></div>
+      <div class="step-q" id="wz2-strat-title">Recommended strategy</div>
+      <div class="step-hint" id="wz2-context" style="margin-bottom:10px"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px">
+        <div class="risk-btn" id="strat-btn-iron_condor" onclick="wzPickStrategy('iron_condor')">
+          <div class="rb-icon">🦅</div><div class="rb-label">Iron Condor</div>
+          <div class="rb-sub">Sell puts + calls. Both legs same day = both holds expire together. Best for VIX 17-28. 60 DTE default.</div>
+        </div>
+        <div class="risk-btn" id="strat-btn-bull_put" onclick="wzPickStrategy('bull_put')">
+          <div class="rb-icon">📉</div><div class="rb-label">Bull Put Spread</div>
+          <div class="rb-sub">Sell puts below market. SPY can rally to infinity. Best VIX 14-20. Lock profit with box if up 40% early.</div>
+        </div>
+        <div class="risk-btn" id="strat-btn-bear_call" onclick="wzPickStrategy('bear_call')">
+          <div class="rb-icon">📈</div><div class="rb-label">Bear Call Spread</div>
+          <div class="rb-sub">Sell calls above market. Best when portfolio delta too high. Profits if market flat or drops.</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div class="risk-btn" id="strat-btn-cash_put" onclick="wzPickStrategy('cash_put')">
+          <div class="rb-icon">💰</div><div class="rb-label">Cash-Secured Put</div>
+          <div class="rb-sub">Single put. Want to own shares if assigned. More premium, more capital. Not recommended for &lt;$50K accounts.</div>
+        </div>
+        <div class="risk-btn" id="strat-btn-covered_call" onclick="wzPickStrategy('covered_call')">
+          <div class="rb-icon">📋</div><div class="rb-label">Covered Call</div>
+          <div class="rb-sub">Sell call against stock you hold. Income from shares. Only if you own 100+ shares.</div>
+        </div>
+      </div>
+      <div id="wz2-hedge-plan" style="display:none;margin-top:10px;padding:10px 12px;background:var(--bg1);border:1px solid var(--blu-d);border-radius:4px;font-size:12px;color:var(--lgr);line-height:1.8;white-space:pre-wrap"></div>
+      <div id="wz2-warning" style="display:none;margin-top:8px"></div>
+    </div>
+    <!-- Risk appetite block -->
+    <div class="step-box">
+      <div class="step-q">Your risk appetite for this trade?</div>
       <div class="risk-btns">
         <div class="risk-btn" onclick="wzSetRisk('conservative')">
-          <div class="rb-icon">🐢</div>
-          <div class="rb-label">Conservative</div>
-          <div class="rb-sub">Delta 0.15–0.17 · 85%+ prob of profit · Less credit, more buffer · Best when market is uncertain</div>
+          <div class="rb-icon">🐢</div><div class="rb-label">Conservative</div>
+          <div class="rb-sub" id="risk-sub-con">Delta 0.15–0.17 · 85%+ prob · More buffer · Best when uncertain</div>
         </div>
         <div class="risk-btn" onclick="wzSetRisk('moderate')">
-          <div class="rb-icon">⚖️</div>
-          <div class="rb-label">Moderate</div>
-          <div class="rb-sub">Delta 0.18–0.22 · 78–82% prob · Balanced credit vs protection · Recommended for your account</div>
+          <div class="rb-icon">⚖️</div><div class="rb-label">Moderate</div>
+          <div class="rb-sub" id="risk-sub-mod">Delta 0.18–0.22 · 78–82% prob · Balanced (recommended)</div>
         </div>
         <div class="risk-btn" onclick="wzSetRisk('aggressive')">
-          <div class="rb-icon">🦅</div>
-          <div class="rb-label">Aggressive</div>
-          <div class="rb-sub">Delta 0.24–0.28 · 72–76% prob · More credit, tighter buffer · Only if market is bullish and stable</div>
+          <div class="rb-icon">🦅</div><div class="rb-label">Aggressive</div>
+          <div class="rb-sub" id="risk-sub-agg">Delta 0.24–0.28 · 72–76% prob · More credit, tighter buffer</div>
         </div>
       </div>
     </div>
@@ -393,7 +430,7 @@ body::before{content:'';position:fixed;top:0;left:0;width:100%;height:100%;backg
       <div class="step-hint" id="wz3-hint"></div>
       <div class="g2">
         <div class="fl"><label>Underlying to trade</label><select class="sel" id="wz-underlying" onchange="wzUpdateUnderlying()"><option value="SPY">SPY</option><option value="QQQ">QQQ</option><option value="IWM">IWM</option></select></div>
-        <div class="fl"><label>Target DTE (days to expiry)</label><select class="sel" id="wz-dte"><option value="30">30 DTE (shorter cycle)</option><option value="45" selected>45 DTE (recommended)</option><option value="60">60 DTE (more premium)</option></select></div>
+        <div class="fl"><label>Target DTE (days to expiry)</label><select class="sel" id="wz-dte"><option value="30">30 DTE (shorter cycle)</option><option value="45">45 DTE</option><option value="60" selected>60 DTE (recommended — default for 30-day hold rule)</option></select></div>
         <div class="fl"><label>Broker expiry override <span style="color:var(--gry);font-size:12px">(if broker shows different date)</span></label><input class="inp" id="wz-actual-expiry" type="date"></div>
       </div>
       <div class="ir2">
@@ -1637,12 +1674,45 @@ function calcPositionStatus(p) {
         action:'SPY near short strike. Prepare iron condor hedge. See Dashboard.'};
     }
     if (holdExpired && atProfitTarget) {
-      return {label:'✅ TAKE PROFIT NOW', cls:'bg',
+      return {label:'✅ TAKE PROFIT NOW', cls:'bg', canBox:false,
         action:'Hold expired AND at '+profPct+'% profit target. Close for $'+currentPnl.toLocaleString()+'.'};
     }
     if (holdExpired) {
-      return {label:'✅ CAN CLOSE (hold expired)', cls:'bg',
+      return {label:'✅ CAN CLOSE (hold expired)', cls:'bg', canBox:false,
         action:'30-day hold expired. Check if at '+profPct+'% profit target ($'+profitTarget.toFixed(0)+'). Close if yes.'};
+    }
+    // Box opportunity — only suggest when there is an actual reason to lock profit
+    const boxPct = maxCredit > 0 ? currentPnl / maxCredit * 100 : 0;
+    if (!holdExpired && boxPct >= 35 && daysLeft !== null) {
+      const vixNow = S.market.vix;
+      const spyNow = S.market.spy;
+      // Proximity to short strike
+      const _sm = p.name.match(/(\d{3,4})\//);
+      const _ss = _sm ? parseInt(_sm[1]) : null;
+      const boxNearStr = spyNow && _ss && (spyNow - _ss) < 20;
+      const vixHigh = vixNow && vixNow > 22;
+      // Major event within 5 days
+      const _t5 = new Date(); _t5.setDate(_t5.getDate()+5);
+      const macroSoon = typeof getMacro==='function' && getMacro().some(ev=>{
+        const d=new Date(ev.y,ev.m,ev.d); return d>=today&&d<=_t5&&(ev.label==='FOMC'||ev.label==='EARNINGS');
+      });
+      const hasRisk = boxNearStr || vixHigh || macroSoon;
+      const bigWin = boxPct >= 70;
+      const nearExpiry = daysLeft <= 10;
+
+      if (bigWin) {
+        // 70%+ profit — always worth considering
+        return {label:'\uD83D\uDCB0 UP '+boxPct.toFixed(0)+'% — review', cls:'bg', canBox:true,
+          action:'Up '+boxPct.toFixed(0)+'% with '+daysLeft+'d to hold expiry. At this profit level, consider boxing. Still profitable to just hold to day '+((S.account.holdDays||30))+'.'};
+      }
+      if (nearExpiry && hasRisk) {
+        const why = boxNearStr?'SPY near strike':vixHigh?'VIX elevated ('+vixNow.toFixed(0)+')':macroSoon?'Major event soon':'';
+        return {label:'\u26A0 '+boxPct.toFixed(0)+'% profit + '+why, cls:'ba', canBox:true,
+          action:'Up '+boxPct.toFixed(0)+'% with only '+daysLeft+'d left + '+why+'. Consider boxing the gain to protect it. Otherwise, hold — but monitor closely.'};
+      }
+      // Good profit but no warning signs — let it ride
+      return {label:'\u23F3 UP '+boxPct.toFixed(0)+'% — theta working', cls:'bg', canBox:false,
+        action:'Up '+boxPct.toFixed(0)+'%, '+daysLeft+'d to hold expiry. No warning signs — let theta keep working. Re-evaluate if VIX spikes above 22, SPY drops toward strike, or hold expiry is within 10 days.'};
     }
     if (atLoss) {
       return {label:'🔴 AT LOSS — review', cls:'br',
@@ -1711,6 +1781,9 @@ function renderPos() {
         placeholder="IV%"></td>
       <td><span class="bdg ${_ds.cls}">${_ds.label}</span></td>
       <td style="font-size:11px;color:var(--cyn2);max-width:130px;line-height:1.4">${_ds.action}</td>
+      <td>${_ds.canBox?`<button class="btn b-grn b-sm" onclick="showBoxPlanModal('${p.id}')" style="padding:2px 8px;font-size:10px;white-space:nowrap">🔒 Box</button>`:''}</td>
+      <td>${_ds.canBox?'<button class="btn b-grn b-sm" onclick="showBoxPlanModal(\''+ p.id +'\')" style="padding:2px 8px;font-size:10px">🔒 Box</button>':'' }</td>
+      <td>${_ds.canBox?`<button class="btn b-grn b-sm" onclick="showBoxPlanModal('${p.id}')" style="padding:2px 8px;font-size:10px;white-space:nowrap">🔒 Box</button>`:''}</td>
     </tr>`;
   }).join('');
 
@@ -1749,6 +1822,42 @@ function parseNetEntry(avgEntry, posType) {
     return (parts[0] + parts[1]) / 2;
   }
   return parseFloat(clean) || 0;
+}
+
+
+function showBoxPlanModal(posId) {
+  const pos = S.positions.find(p=>p.id===posId);
+  if (!pos) return;
+  const credit = parseCreditFromAvgEntry ? parseCreditFromAvgEntry(pos.avgEntry) : parseFloat((pos.avgEntry||'0').replace('$',''));
+  const qty = Math.abs(parseQty ? parseQty(pos.qty) : parseInt(pos.qty)||1);
+  const maxCredit = credit * 100 * qty;
+  const currentPnl = pos.openPnl || 0;
+  const boxCost = (credit * 0.65).toFixed(2);
+  const netIfFlat = (currentPnl - credit*100*qty*0.65).toFixed(0);
+
+  // Parse short strike from position name for suggestions
+  const m = pos.name.match(/(\d{3,4})\//);
+  const shortStrike = m ? parseInt(m[1]) : null;
+  const longStrike = shortStrike ? shortStrike - 10 : null;
+  const boxShort = shortStrike ? shortStrike + 1 : '?';
+  const boxLong  = longStrike  ? longStrike  + 1 : '?';
+
+  const msg = 'PROFIT LOCK PLAN for ' + pos.name
+    + '\n\nCurrent gain: +$' + currentPnl.toLocaleString()
+    + ' (' + (maxCredit>0?(currentPnl/maxCredit*100).toFixed(0):'?') + '% of max credit)'
+    + '\n\nHow to box it:'
+    + '\n  Buy  ' + qty + 'x ' + (pos.name.includes('SPY')?'SPY':pos.name.split(' ')[0]) + ' $' + boxShort + 'P'
+    + '\n  Sell ' + qty + 'x ' + (pos.name.includes('SPY')?'SPY':pos.name.split(' ')[0]) + ' $' + boxLong + 'P'
+    + '\n  Same expiry as your original spread'
+    + '\n  Cost: ~$' + boxCost + ' per spread = ~$' + (parseFloat(boxCost)*100*qty).toFixed(0) + ' total'
+    + '\n\nAfter boxing:'
+    + '\n  Minimum outcome: +$' + Math.max(0,parseInt(netIfFlat)).toLocaleString() + ' (if SPY moves against you)'
+    + '\n  Maximum outcome: $' + currentPnl.toLocaleString() + ' (if SPY stays flat)'
+    + '\n\nIMPORTANT: The debit spread has its own 30-day hold.'
+    + '\n  Plan to close BOTH spreads together on day 30.'
+    + '\n\nOpen the Smart Calculator to find exact strikes for the debit spread.';
+
+  alert(msg);
 }
 
 function updatePosGreek(id, field, val) {
@@ -1863,6 +1972,55 @@ function addPosition() {
 // ═══════════════════════════════════════════
 let WZ = {intent:null, risk:null, underlying:'SPY', dte:45, width:10, spot:null, vix:null, maxC:5};
 
+
+// ─── STRATEGY DETECTION ENGINE (hold-rule aware, 60-DTE default) ─────────────
+function detectBestStrategy() {
+  const spy=S.market.spy, vix=S.market.vix, nd=S.greeks.delta;
+  const hasStock=S.positions.some(p=>p.type==='Equity');
+  const cs=S.positions.filter(p=>p.type==='Credit Spread')
+    .reduce((s,p)=>s+(parseCreditFromAvgEntry?parseCreditFromAvgEntry(p.avgEntry):parseFloat((p.avgEntry||'0').replace('$','')))*100*Math.abs(parseInt(p.qty)||0),0);
+
+  if(!spy||!vix) return {strategy:'iron_condor',dte:60,
+    reason:'Enter today\'s SPY and VIX prices for a personalized recommendation.',
+    hedgePlan:'',warning:''};
+
+  if(vix>28) return {strategy:'iron_condor',dte:60,
+    reason:'VIX '+vix.toFixed(1)+' is extreme (>28). Market in panic. If you must trade: wide iron condor, 60 DTE, 2-3 contracts max. Better: wait for VIX below 25.',
+    hedgePlan:'60 DTE is critical here: any hedge opened on day 29 still has 31 DTE so both legs run their full 30-day hold. No orphaned leg.',
+    warning:'High VIX = fat premium AND fat risk. Whipsaw markets can test both sides of condor.'};
+
+  if(vix>=22) return {strategy:'iron_condor',dte:60,
+    reason:'VIX '+vix.toFixed(1)+' elevated (22-28). Iron condor at 60 DTE: sell puts below market AND calls above. Total credit ~$2.00+. Both legs opened same day = both 30-day holds expire same day = no orphaned leg. Self-hedging structure.',
+    hedgePlan:'PROFIT LOCK: At 40% profit before day 30, buy matching debit spread on profitable side (~$0.80 cost) to box the gain. On day 30, close both together.\nDAY 30 RULE: If mark > 3.85 (2.5x credit), close immediately. Accept loss. Never hold past the rule.',
+    warning:''};
+
+  if(vix>=17) {
+    if(nd!==null&&nd>40) return {strategy:'bear_call',dte:60,
+      reason:'Portfolio net delta '+nd.toFixed(1)+' is very long. Bear call spread balances exposure while collecting credit. VIX '+vix.toFixed(1)+' gives decent call premium.',
+      hedgePlan:'If SPY drops after opening, your short calls gain value — they help you. Risk is SPY rising through short call strike. Monitor at 7% above your short call.',
+      warning:''};
+    return {strategy:'iron_condor',dte:60,
+      reason:'VIX '+vix.toFixed(1)+' normal (17-22) — ideal for 60 DTE iron condors. Both put and call premium decent. Opening both legs day 0: both 30-day holds expire together on day 30, zero orphaned leg problem. Total credit > put spread alone. ~72% probability of profit.',
+      hedgePlan:'PROFIT LOCK PLAN:\nMonitor daily. If mark drops to 40% of opening credit (up 40% profit) BEFORE day 30: immediately open matching debit spread to box the gain. Cost ~$0.80. Worst case after boxing: small net gain.\n\nLOSS PLAN:\nIf position goes against you, do NOT panic during the hold. At 60 DTE with 40+ days left, time value is working. Only act if underlying breaches short strike AND keeps falling: add call credit on the other side.\n\nDAY 30 RULE:\nOn hold expiry, check mark. If mark > 3.85 (2.5x original credit), close IMMEDIATELY. Never hold past your max-loss rule. A 2.5x loss recovers in 2-3 months. A max loss takes 8 months.',
+      warning:''};
+  }
+
+  if(vix>=14) {
+    if(hasStock) return {strategy:'covered_call',dte:45,
+      reason:'VIX '+vix.toFixed(1)+' low — put premium thin. You hold stock. Covered calls give better risk/reward here.',
+      hedgePlan:'',warning:''};
+    return {strategy:'bull_put',dte:60,
+      reason:'VIX '+vix.toFixed(1)+' low-normal (14-17). Call premium too thin for condor. Bull put spread at 60 DTE. Use closer strike than usual to compensate for thin premium.',
+      hedgePlan:'PROFIT LOCK PLAN:\nIf up 30-40% before day 30, buy matching put debit spread 1 strike above your short put. Boxes the gain. Cost ~$0.65-0.80 at this point.\n\nLOSS PLAN:\nIf SPY drops toward strike, time is your friend at 60 DTE. Historical: SPY recovers 80%+ of 4-6% drops within 30 days. On day 30 if mark > 3.85, close immediately.',
+      warning:'Low VIX: thinner premium. Consider waiting for VIX > 16 for better entry.'};
+  }
+
+  return {strategy:'bull_put',dte:60,
+    reason:'VIX '+vix.toFixed(1)+' very low (<14). Premium is extremely thin. Consider waiting for VIX above 15-16.',
+    hedgePlan:'',
+    warning:'VIX below 14: credit will be minimal. Risk/reward may not justify opening. Wait for better conditions.'};
+}
+
 function wzReset() {
   WZ = {intent:null, risk:null, underlying:'SPY', dte:45, width:10, spot:null, vix:null, maxC:5};
   document.querySelectorAll('.wz').forEach(w => w.classList.remove('on'));
@@ -1915,6 +2073,8 @@ function wzSetRisk(risk) {
 
 function wzFillFromMarket() {
   const m = S.market;
+  // Update step 1 panel if visible
+  if (el('wz1-market-panel') && el('wz1-market-panel').style.display !== 'none') { /* panel updates on intent select */ }
   if (m.spy) { el('wz-spot').value = m.spy; WZ.spot = m.spy; }
   if (m.vix) { el('wz-vix').value = m.vix; WZ.vix = m.vix; }
   el('wz-bp').value = S.account.optionsBP || 4974;
@@ -1932,7 +2092,7 @@ function wzUpdateUnderlying() {
 function wzStep3Next() {
   WZ.underlying = el('wz-underlying').value;
   const _ae=el('wz-actual-expiry')?.value;
-  WZ.dte=_ae&&_ae.length?Math.max(1,Math.round((new Date(_ae)-new Date())/86400000)):parseInt(el('wz-dte').value)||45;
+  WZ.dte=_ae&&_ae.length?Math.max(1,Math.round((new Date(_ae)-new Date())/86400000)):parseInt(el('wz-dte')?.value)||WZ.dte||60;
   WZ.width = parseInt(el('wz-width').value) || 10;
   WZ.spot = parseFloat(el('wz-spot').value);
   WZ.vix = parseFloat(el('wz-vix').value);
@@ -2111,6 +2271,7 @@ function wzCalculate() {
         <div class="st cb"><div class="sl">Daily Theta</div><div class="sv vb">+$${theta.toFixed(0)}/day</div><div class="ss">${contracts} contracts</div></div>
       </div>
       <div style="background:var(--bg1);border:1px solid var(--b0);border-radius:3px;padding:10px 12px;margin-bottom:10px">
+        <div class="rr"><span class="rk">Strategy</span><span class="rv vgd">${stratDisplay} · ${WZ.dte} DTE${WZ.dte>=60?' (60 DTE default — hold-rule optimal)':''}</span></div>
         <div class="rr"><span class="rk">Exact trade to enter</span><span class="rv vw">Sell ${contracts}× ${WZ.underlying} ${ss}/${ls} Put Spread</span></div>
         <div class="rr"><span class="rk">Expiry</span><span class="rv vgd">${WZ.expStr} (~${WZ.dte} DTE)</span></div>
         <div class="rr"><span class="rk">Limit order at</span><span class="rv vg">$${credit.toFixed(2)} credit (mid price)</span></div>
@@ -2120,12 +2281,27 @@ function wzCalculate() {
         <div class="rr"><span class="rk">Emergency alert at</span><span class="rv vr">${WZ.underlying} $${breakeven.toFixed(0)}</span></div>
         <div class="rr"><span class="rk">Hard close deadline</span><span class="rv vr">${hardClose.toLocaleDateString('en-US',{month:'short',day:'numeric'})} (1 week before expiry)</span></div>
       </div>
+      ${WZ.hedgePlan ? `<div class="al al-b" style="font-size:12px;padding:8px 10px;margin-top:8px"><span class="ai">📋</span><div><strong style="color:var(--wht)">Your hedge & profit-lock plan for this trade:</strong><br><span style="white-space:pre-wrap;color:var(--lgr)">${WZ.hedgePlan}</span></div></div>` : ''}
       ${positives.length ? `<div class="al al-g" style="font-size:12px;padding:7px 10px"><span>✅</span><div>${positives.map(p=>`• ${p}`).join('<br>')}</div></div>` : ''}
       ${issues.length ? `<div class="al al-a" style="font-size:12px;padding:7px 10px"><span>⚠</span><div>${issues.map(i=>`• ${i}`).join('<br>')}</div></div>` : ''}
       <div class="sh" style="margin:12px 0 8px">P&L Scenarios at Expiry</div>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Scenario</th><th>${WZ.underlying} Price</th><th>P&L</th><th>P&L %</th><th>Status</th></tr></thead><tbody>${scenRows}</tbody></table></div>
     </div>
   `;
+  // Add hedge plan to result if we have one
+  if (WZ.hedgePlan) {
+    const existingResult = el('wz5-result').innerHTML;
+    const hedgeSection = '<div class="step-box" style="border-color:var(--amb-d)">'
+      + '<div class="step-q" style="color:var(--amb)">📋 Hedge &amp; Protection Plan for this trade</div>'
+      + '<div style="font-size:12px;color:var(--lgr);line-height:1.8;white-space:pre-wrap">'+WZ.hedgePlan+'</div>'
+      + '<div class="al al-a" style="margin-top:10px;font-size:12px;padding:7px 10px"><span>⚠</span><div>'
+        + '<strong>2.5x loss rule:</strong> Close immediately on day '+( S.account.holdDays||30)+' if mark exceeds $'+(credit*3.5).toFixed(2)+' (2.5x your $'+credit.toFixed(2)+' credit). Never hold past this.'
+        + ' Max acceptable loss on this trade: $'+(credit*100*contracts*2.5).toFixed(0)+'.'
+      + '</div></div>'
+      + '</div>';
+    el('wz5-result').innerHTML = existingResult + hedgeSection;
+  }
+
   el('wz5-send-btn').style.display = 'inline-block';
   wzSetStep(5);
 }
@@ -3176,11 +3352,31 @@ async function runAIAnalysis(){
     +'\n\nSTAGGER PLANNER — pending tranches:\n'+trancheLines
     +'\n\nUPCOMING MACRO EVENTS (next 30 days):\n'+upcomingMacro
     +'\n\nNEXT CLEAN ENTRY WINDOW (no major events ±3 days): '+cwStr
-    +'\n\nYOUR ANALYSIS MUST ANSWER THESE SPECIFIC QUESTIONS:'
-    +'\n1. IMMEDIATE ACTIONS — what to do TODAY or this week. If deployable BP > $2000 and income gap > $0, explicitly say whether to open a position NOW or wait, and exactly why.'
-    +'\n2. RISK ASSESSMENT — current exposures, is the XSP hedge still adequate, delta balance.'
-    +'\n3. NEXT TRADE — give a SPECIFIC recommendation: underlying, strategy type, target delta, suggested DTE, number of contracts based on the $'+deployable.toFixed(0)+' deployable. Say exactly which date to enter and why that date specifically.'
-    +'\nBe direct and specific. If the answer is "open a trade now", say so clearly with the exact parameters. Under 350 words.';
+    +'\n\nSTRATEGY RULES (these govern ALL recommendations):'
+    +'\n- DEFAULT DTE: 60 days (not 45). Reason: with a '+holdDays+'-day hold rule, any reactive hedge on day 29 needs 31 DTE remaining so both legs complete their hold without orphaning.'
+    +'\n- PREFERRED STRATEGY: Iron condor at VIX 17-28 (both legs same day = both holds expire same day, no orphaned leg). Bull put spread at VIX 14-17.'
+    +'\n- MAX LOSS RULE: Never lose more than 2.5x of credit collected on any trade. Close on day '+holdDays+' if mark exceeds 3.85 (2.5x credit). Do not hold past this.'
+    +'\n- PROFIT LOCK: If position reaches 30-40% profit BEFORE day '+holdDays+', recommend opening matching debit spread to box the gain. Cost ~$0.75-0.90. Both positions then held to day '+holdDays+' and closed together.'
+    +'\n- DURING HOLD (before day '+holdDays+'): Cannot close any position opened at the same time. Hedges opened as new positions also have the same hold rule. Main tool: iron condor call side for additional credit if puts are tested.'
+    +'\n- ON DAY '+holdDays+' (hold expires): Close immediately if mark > 3.85. Do not hold hoping for recovery — time value is almost gone at 15 DTE remaining.'
+    +'\n- IMMEDIATE LOSS SCENARIO: If position goes into loss right after opening, DO NOT PANIC. At 60 DTE with 44 days left, time value is enormous. SPY recovers 80% of 4-6% drops within 30 days. Only act if underlying breaches short strike AND keeps falling.'
+    +'\n- SIZING: Never more than 5 contracts per tranche. Max loss per tranche: ~$4,350. This is survivable. Max loss on full account in one go is not.'
+    +'\n\nSTRATEGY RULES (always apply these):\n'
+    +'\\n- DEFAULT DTE: 60 days. Reason: with 30-day hold rule, any reactive hedge opened on day 29 has 31 DTE left — both legs run full hold, no orphaned position.\n'
+    +'\\n- PREFERRED STRATEGY: Iron condor (VIX 17-28). Both legs opened same day = both 30-day holds expire same day. Total credit > put spread alone.\n'
+    +'\\n- VIX > 28: wait or tiny iron condor (2-3 contracts max). VIX 22-28: iron condor. VIX 17-22: iron condor. VIX 14-17: bull put spread 60 DTE. VIX < 14: wait.\n'
+    +'\\n- PROFIT LOCK (box): if up 30-40% profit BEFORE day 30, open matching debit spread 1 strike away (~$0.80 cost). Locks minimum gain. Both have 30-day hold — close together on day 30.\n'
+    +'\\n- LOSS MANAGEMENT: Cannot close during 30-day hold. During hold, time value at 60 DTE protects you — SPY recovers 80% of 4-6% drops within 30 days. On day 30: if mark > 3.85 (2.5x credit), CLOSE IMMEDIATELY.\n'
+    +'\\n- IRON CONDOR HEDGE MYTH: Opening bear call at SPY $680 earns only ~$400 credit against $8,790 max loss AND has its own 30-day hold. Do NOT recommend this as meaningful protection.\n'
+    +'\\n- SIZE RULE: Max 5 contracts per tranche (max loss ~$4,350). Never open second tranche if first is underwater.\n'
+    +'\\n- 2.5x LOSS RULE: Target profit is credit collected. Max acceptable loss = 2.5x that. On day 30, close if mark > (credit × 3.5).\n'
+    +'\n'
+    +'YOUR ANALYSIS MUST ANSWER THESE SPECIFIC QUESTIONS:'
+    +'\n1. IMMEDIATE ACTIONS — what to do TODAY. If deployable BP > $2000 and income gap > $0, say exactly whether to open NOW or wait. Name the underlying, strategy, DTE, contracts, and entry date.'
+    +'\n2. PROFIT LOCK CHECK — for each open credit spread, calculate what % of max credit is currently earned. If any are 30-40%+ in profit and hold has not expired, recommend boxing the gain with exact strikes.'
+    +'\n3. RISK ASSESSMENT — current exposures, delta balance, hedge adequacy, what happens if SPY drops 5% from here.'
+    +'\n4. NEXT TRADE — specific: underlying, iron condor or put spread, target delta, 60 DTE, number of contracts, entry date. Factor in macro events.'
+    +'\nBe direct. Under 400 words. If the answer is open a trade now, say so with exact parameters.';
   try{
     const resp=await fetch('https://api.anthropic.com/v1/messages',{
       method:'POST',
