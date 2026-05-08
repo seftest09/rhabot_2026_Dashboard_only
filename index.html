@@ -2174,86 +2174,130 @@ function wzAnalyzeExisting() {
 }
 
 function wzCalculate() {
-  const ss = parseFloat(el('wz-ss').value);
-  const sd = parseFloat(el('wz-sd').value);
+  const strategy = WZ.strategy || 'bull_put';
+  const stratNames = {
+    bull_put:'Bull Put Spread', bear_call:'Bear Call Spread',
+    iron_condor:'Iron Condor', cash_put:'Cash-Secured Put', covered_call:'Covered Call'
+  };
+  const stratDisplay = stratNames[strategy] || strategy;
+  const isCall   = strategy === 'bear_call';
+  const isCondor = strategy === 'iron_condor';
+
+  const ss  = parseFloat(el('wz-ss').value);
+  const sd  = parseFloat(el('wz-sd').value);
   const bid = parseFloat(el('wz-bid').value);
   const ask = parseFloat(el('wz-ask').value);
-  const la = parseFloat(el('wz-la').value);
-  const iv = parseFloat(el('wz-iv').value) || S.market.vix || 18;
+  const la  = parseFloat(el('wz-la').value);
+  const iv  = parseFloat(el('wz-iv').value) || S.market.vix || 18;
   const thetaIn = parseFloat(el('wz-theta-in').value);
-  const bp = parseFloat(el('wz-bp').value) || S.account.optionsBP || 4974;
+  const bp  = parseFloat(el('wz-bp').value) || S.account.optionsBP || 4974;
   const spot = parseFloat(el('wz-spot').value) || WZ.spot;
 
-  if (!ss || !bid || !ask || !la) { alert('Please enter the short put strike, bid, ask, and long put ask.'); return; }
+  if (!ss || !bid || !ask || !la) {
+    alert('Please enter the short strike, bid, ask, and long leg ask.');
+    return;
+  }
 
   const mid = (bid + ask) / 2;
-  const credit = mid - la;
-  const maxLoss = WZ.width - credit;
-  const breakeven = ss - credit;
-  const absDelta = Math.abs(sd || 0.20);
-  const pop = (1 - absDelta) * 100;
-  const creditPct = credit / WZ.width * 100;
-  const contracts = Math.min(WZ.maxC, Math.floor(bp / (maxLoss * 100)));
-  const totalCredit = credit * 100 * contracts;
-  const totalMargin = maxLoss * 100 * contracts;
-  const bufferPct = (spot - ss) / spot * 100;
-  const theta = thetaIn ? thetaIn * contracts : credit / WZ.dte * contracts * 100 * 0.5;
-  const ls = ss - WZ.width;
+  const width = WZ.width || 10;
+  const hold = S.account.holdDays || 30;
+  const profPct = S.account.profitTargetPct || 50;
 
-  // Save result for planner
-  WZ.calcResult = {sym:WZ.underlying, ss, ls, credit, contracts, expiry:WZ.expStr, dte:WZ.dte, totalCredit, totalMargin, breakeven};
+  // Iron condor: get call side too
+  let callCredit = 0;
+  if (isCondor) {
+    const scb = parseFloat(el('wz-sc-bid')?.value) || 0;
+    const sca = parseFloat(el('wz-sc-ask')?.value) || 0;
+    const lca = parseFloat(el('wz-lc')?.value) || 0;
+    callCredit = (scb + sca) / 2 - lca;
+  }
+
+  const credit     = mid - la + (isCondor ? callCredit : 0);
+  const maxLoss    = width - (isCondor ? Math.max(mid - la, callCredit) : credit);
+  const breakeven  = isCall ? ss + credit : ss - credit;
+  const absDelta   = Math.abs(sd || 0.20);
+  const pop        = (1 - absDelta) * 100;
+  const creditPct  = credit / (isCondor ? width * 2 : width) * 100;
+  const contracts  = Math.min(WZ.maxC || 5, Math.floor(bp / (maxLoss * 100)));
+  const totalCredit  = credit * 100 * contracts;
+  const totalMargin  = maxLoss * 100 * contracts;
+  const bufferPct    = isCall
+    ? (ss - spot) / spot * 100
+    : (spot - ss) / spot * 100;
+  const theta = thetaIn ? thetaIn * contracts
+    : credit / (WZ.dte || 60) * contracts * 100 * 0.5;
+  const ls = isCall ? ss + width : ss - width;
+
+  WZ.calcResult = {
+    sym: WZ.underlying, ss, ls, credit, contracts,
+    expiry: WZ.expStr, dte: WZ.dte || 60,
+    totalCredit, totalMargin, breakeven,
+    strategy: stratDisplay,
+  };
 
   // Verdict
   let verdict = '✅ SOLID TRADE', vColor = 'var(--grn)', vBadge = 'bg';
   let issues = [], positives = [];
-  if (creditPct >= 14) positives.push(`Strong credit efficiency: ${creditPct.toFixed(1)}% of spread width`);
-  else if (creditPct >= 10) positives.push(`Acceptable credit: ${creditPct.toFixed(1)}%`);
-  else { issues.push(`Low credit: ${creditPct.toFixed(1)}% of spread. Consider a closer strike.`); verdict='⚠ REVIEW'; vColor='var(--amb)'; vBadge='ba'; }
-  if (bufferPct >= 5) positives.push(`Strong buffer: ${bufferPct.toFixed(1)}% below spot`);
-  else if (bufferPct >= 3) positives.push(`Acceptable buffer: ${bufferPct.toFixed(1)}%`);
-  else { issues.push(`Tight buffer: ${bufferPct.toFixed(1)}%. Risky with 30-day hold.`); verdict='🔴 RISKY'; vColor='var(--red)'; vBadge='br'; }
-  if (pop >= 80) positives.push(`Good probability: ${pop.toFixed(1)}% win rate`);
-  else if (pop < 75) { issues.push(`Low probability: ${pop.toFixed(1)}%. Consider conservative strike.`); }
-  if (WZ.vix < 15) issues.push('VIX below 15 — premium is very thin. Consider waiting.');
-  if (absDelta > WZ.targetDeltaHigh) issues.push(`Delta ${absDelta.toFixed(3)} is outside your ${WZ.risk} target (${WZ.targetDeltaLow}–${WZ.targetDeltaHigh}). Try a slightly lower strike.`);
-  if (absDelta < WZ.targetDeltaLow) positives.push(`Delta within your ${WZ.risk} target range ✓`);
+  positives.push('Strategy: ' + stratDisplay + ' · ' + (WZ.dte||60) + ' DTE' + ((WZ.dte||60) >= 60 ? ' (hold-rule optimal)' : ''));
+  if (creditPct >= 14) positives.push('Strong credit efficiency: ' + creditPct.toFixed(1) + '% of spread width');
+  else if (creditPct >= 10) positives.push('Acceptable credit: ' + creditPct.toFixed(1) + '%');
+  else { issues.push('Low credit: ' + creditPct.toFixed(1) + '%. Consider a closer strike.'); verdict = '⚠ REVIEW'; vColor = 'var(--amb)'; vBadge = 'ba'; }
+  if (bufferPct >= 5) positives.push('Good buffer: ' + bufferPct.toFixed(1) + '% between SPY and short strike');
+  else if (bufferPct >= 3) positives.push('Acceptable buffer: ' + bufferPct.toFixed(1) + '%');
+  else { issues.push('Tight buffer: ' + bufferPct.toFixed(1) + '%. Risky with ' + hold + '-day hold.'); verdict = '🔴 RISKY'; vColor = 'var(--red)'; vBadge = 'br'; }
+  if (pop >= 80) positives.push('Good probability: ' + pop.toFixed(1) + '% win rate');
+  else if (pop < 75) { issues.push('Low probability: ' + pop.toFixed(1) + '%. Consider conservative strike.'); }
+  if (WZ.vix < 15) issues.push('VIX below 15 — premium is thin. Consider waiting.');
+  if (absDelta > (WZ.targetDeltaHigh || 0.22)) issues.push('Delta ' + absDelta.toFixed(3) + ' outside your ' + (WZ.risk||'moderate') + ' target.');
 
   // Greek quality checks
   if (thetaIn && credit > 0) {
-    const tr2=thetaIn/credit*100;
-    if(tr2>8)positives.push('Theta efficiency: '+tr2.toFixed(1)+'% of credit/day — solid decay');
-    else issues.push('Low theta: '+tr2.toFixed(1)+'% of credit/day. Consider shorter DTE.');
+    const tr2 = thetaIn / credit * 100;
+    if (tr2 > 8) positives.push('Theta efficiency: ' + tr2.toFixed(1) + '% of credit/day — solid decay');
+    else issues.push('Low theta: ' + tr2.toFixed(1) + '% of credit/day. Consider shorter DTE.');
   }
-  const iv2=parseFloat(el('wz-iv')?.value)||0;
-  if(iv2>25)positives.push('IV at '+iv2.toFixed(1)+'% elevated — selling rich premium');
-  else if(iv2>0&&iv2<14)issues.push('IV at '+iv2.toFixed(1)+'% is very low. Consider waiting for IV>15%.');
-  if(WZ.dte<21)issues.push('DTE only '+WZ.dte+' days — gamma spikes below 21 DTE. Plan to close soon.');
-  else if(WZ.dte<=50)positives.push('DTE '+WZ.dte+' days is in the optimal range (21-50) for theta vs gamma.');
+  const iv2 = parseFloat(el('wz-iv')?.value) || 0;
+  if (iv2 > 25) positives.push('IV at ' + iv2.toFixed(1) + '% elevated — selling rich premium');
+  else if (iv2 > 0 && iv2 < 14) issues.push('IV at ' + iv2.toFixed(1) + '% is very low. Consider waiting for IV>15%.');
+  if ((WZ.dte||60) < 21) issues.push('DTE only ' + WZ.dte + ' days — gamma risk. Plan to close soon.');
+  else if ((WZ.dte||60) <= 50) positives.push('DTE ' + WZ.dte + ' is in good range for theta vs gamma.');
+  else positives.push('DTE ' + (WZ.dte||60) + ' — 60 DTE optimal: hold rule lets reactive hedge open on day 29 with 31 DTE left.');
 
   // P&L scenarios
   const scens = [
-    {l:`${WZ.underlying} +3%`, p: spot*1.03},
+    {l: WZ.underlying + ' +3%', p: spot*1.03},
     {l:'Flat', p: spot},
     {l:'-2%', p: spot*0.98},
-    {l:`-${bufferPct.toFixed(1)}% (at strike)`, p: ss},
+    {l:'-' + bufferPct.toFixed(1) + '% (at strike)', p: ss},
     {l:'Break-even', p: breakeven},
     {l:'-7%', p: spot*0.93},
     {l:'-10%', p: spot*0.90},
   ];
   function calcPnl(price) {
+    if (isCall) {
+      if (price <= ss) return totalCredit;
+      if (price >= ls) return -totalMargin;
+      return (ss - price + credit) * 100 * contracts;
+    }
     if (price >= ss) return totalCredit;
     if (price <= ls) return -totalMargin;
     return (price - ss + credit) * 100 * contracts;
   }
   const scenRows = scens.map(s => {
-    const p = calcPnl(s.p), pct = p/totalMargin*100;
+    const p = calcPnl(s.p), pct = p / totalMargin * 100;
     const pc = p > 0 ? 'vg' : p < 0 ? 'vr' : 'va';
-    return `<tr><td>${s.l}</td><td class="vgr">$${s.p.toFixed(2)}</td><td class="${pc}" style="font-family:var(--fm)">${p>=0?'+':''}$${Math.abs(p).toLocaleString('en',{maximumFractionDigits:0})}</td><td class="${pc}">${p>=0?'+':''}${pct.toFixed(1)}%</td><td class="vgr" style="font-size:11px">${p>=totalCredit*0.95?'✅ Full profit':p>0?'⚠ Partial':'🔴 Loss'}</td></tr>`;
+    return '<tr><td>' + s.l + '</td><td class="vgr">$' + s.p.toFixed(2) + '</td>'
+      + '<td class="' + pc + '" style="font-family:var(--fm)">' + (p>=0?'+':'') + '$' + Math.abs(p).toLocaleString('en',{maximumFractionDigits:0}) + '</td>'
+      + '<td class="' + pc + '">' + (p>=0?'+':'') + pct.toFixed(1) + '%</td>'
+      + '<td class="vgr" style="font-size:11px">' + (p>=totalCredit*0.95?'✅ Full profit':p>0?'⚠ Partial':'🔴 Loss') + '</td></tr>';
   }).join('');
 
-  // Close date
-  const closeDate = new Date(); closeDate.setDate(closeDate.getDate() + 30);
-  const hardClose = new Date(closeDate); hardClose.setDate(hardClose.getDate() - 7 + WZ.dte - 30);
+  // Key dates
+  const closeDate = new Date(); closeDate.setDate(closeDate.getDate() + hold);
+  const hardClose = new Date(WZ.expDate || new Date()); // 7 days before expiry
+  const expiryD   = new Date(WZ.expDate || new Date());
+  hardClose.setTime(expiryD.getTime() - 7*86400000);
+  const maxLossClose = credit * 3.5; // 2.5x loss rule threshold
 
   el('wz5-result').innerHTML = `
     <div class="step-box">
@@ -2262,7 +2306,8 @@ function wzCalculate() {
         <span class="bdg ${vBadge}">${creditPct.toFixed(1)}% credit efficiency</span>
         <span class="bdg ${pop>=80?'bg':pop>=75?'ba':'br'}">${pop.toFixed(1)}% prob of profit</span>
         <span class="bdg ${bufferPct>=4?'bg':bufferPct>=3?'ba':'br'}">${bufferPct.toFixed(1)}% buffer</span>
-        <span class="bdg bb">Risk: ${WZ.risk}</span>
+        <span class="bdg bb">${stratDisplay}</span>
+        <span class="bdg ${(WZ.dte||60)>=60?'bg':'ba'}">${WZ.dte||60} DTE</span>
       </div>
       <div class="g4" style="gap:8px;margin-bottom:12px">
         <div class="st cg"><div class="sl">Net Credit</div><div class="sv vg">$${credit.toFixed(2)}</div><div class="ss">per spread</div></div>
@@ -2271,35 +2316,33 @@ function wzCalculate() {
         <div class="st cb"><div class="sl">Daily Theta</div><div class="sv vb">+$${theta.toFixed(0)}/day</div><div class="ss">${contracts} contracts</div></div>
       </div>
       <div style="background:var(--bg1);border:1px solid var(--b0);border-radius:3px;padding:10px 12px;margin-bottom:10px">
-        <div class="rr"><span class="rk">Strategy</span><span class="rv vgd">${stratDisplay} · ${WZ.dte} DTE${WZ.dte>=60?' (60 DTE default — hold-rule optimal)':''}</span></div>
-        <div class="rr"><span class="rk">Exact trade to enter</span><span class="rv vw">Sell ${contracts}× ${WZ.underlying} ${ss}/${ls} Put Spread</span></div>
-        <div class="rr"><span class="rk">Expiry</span><span class="rv vgd">${WZ.expStr} (~${WZ.dte} DTE)</span></div>
+        <div class="rr"><span class="rk">Strategy</span><span class="rv vgd">${stratDisplay} · ${WZ.dte||60} DTE${(WZ.dte||60)>=60?' (60 DTE default — hold-rule optimal)':''}</span></div>
+        <div class="rr"><span class="rk">Exact trade</span><span class="rv vw">Sell ${contracts}× ${WZ.underlying} ${ss}/${ls} ${isCall?'Bear Call':'Bull Put'} Spread</span></div>
+        <div class="rr"><span class="rk">Expiry</span><span class="rv vgd">${WZ.expStr||'—'} (~${WZ.dte||60} DTE)</span></div>
         <div class="rr"><span class="rk">Limit order at</span><span class="rv vg">$${credit.toFixed(2)} credit (mid price)</span></div>
         <div class="rr"><span class="rk">Break-even at expiry</span><span class="rv va">$${breakeven.toFixed(2)} (${bufferPct.toFixed(1)}% buffer)</span></div>
-        <div class="rr"><span class="rk">Max loss (all contracts)</span><span class="rv vr">-$${totalMargin.toLocaleString('en',{maximumFractionDigits:0})}</span></div>
-        <div class="rr"><span class="rk">Set hedge alert at</span><span class="rv va">${WZ.underlying} $${(ss+3).toFixed(0)} (open iron condor)</span></div>
-        <div class="rr"><span class="rk">Emergency alert at</span><span class="rv vr">${WZ.underlying} $${breakeven.toFixed(0)}</span></div>
+        <div class="rr"><span class="rk">Max loss (all contracts)</span><span class="rv vr">−$${totalMargin.toLocaleString('en',{maximumFractionDigits:0})}</span></div>
+        <div class="rr"><span class="rk">Earliest close date</span><span class="rv va">${closeDate.toLocaleDateString('en-US',{month:'short',day:'numeric'})} (${hold} days from today)</span></div>
         <div class="rr"><span class="rk">Hard close deadline</span><span class="rv vr">${hardClose.toLocaleDateString('en-US',{month:'short',day:'numeric'})} (1 week before expiry)</span></div>
+        <div class="rr"><span class="rk">2.5× loss rule — close on day ${hold} if mark ></span><span class="rv vr">$${maxLossClose.toFixed(2)} (max loss $${(credit*100*contracts*2.5).toFixed(0)})</span></div>
+        <div class="rr"><span class="rk">${profPct}% profit target</span><span class="rv vg">Close when mark reaches $${(credit*(1-profPct/100)).toFixed(2)} (+$${(totalCredit*profPct/100).toFixed(0)})</span></div>
       </div>
-      ${WZ.hedgePlan ? `<div class="al al-b" style="font-size:12px;padding:8px 10px;margin-top:8px"><span class="ai">📋</span><div><strong style="color:var(--wht)">Your hedge & profit-lock plan for this trade:</strong><br><span style="white-space:pre-wrap;color:var(--lgr)">${WZ.hedgePlan}</span></div></div>` : ''}
-      ${positives.length ? `<div class="al al-g" style="font-size:12px;padding:7px 10px"><span>✅</span><div>${positives.map(p=>`• ${p}`).join('<br>')}</div></div>` : ''}
-      ${issues.length ? `<div class="al al-a" style="font-size:12px;padding:7px 10px"><span>⚠</span><div>${issues.map(i=>`• ${i}`).join('<br>')}</div></div>` : ''}
+      ${positives.length ? '<div class="al al-g" style="font-size:11px;padding:7px 10px"><span>✅</span><div>' + positives.map(p=>'• '+p).join('<br>') + '</div></div>' : ''}
+      ${issues.length ? '<div class="al al-a" style="font-size:11px;padding:7px 10px"><span>⚠</span><div>' + issues.map(i=>'• '+i).join('<br>') + '</div></div>' : ''}
       <div class="sh" style="margin:12px 0 8px">P&L Scenarios at Expiry</div>
       <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Scenario</th><th>${WZ.underlying} Price</th><th>P&L</th><th>P&L %</th><th>Status</th></tr></thead><tbody>${scenRows}</tbody></table></div>
     </div>
   `;
-  // Add hedge plan to result if we have one
+
+  // Append hedge plan if set from strategy detection
   if (WZ.hedgePlan) {
-    const existingResult = el('wz5-result').innerHTML;
-    const hedgeSection = '<div class="step-box" style="border-color:var(--amb-d)">'
-      + '<div class="step-q" style="color:var(--amb)">📋 Hedge &amp; Protection Plan for this trade</div>'
-      + '<div style="font-size:12px;color:var(--lgr);line-height:1.8;white-space:pre-wrap">'+WZ.hedgePlan+'</div>'
-      + '<div class="al al-a" style="margin-top:10px;font-size:12px;padding:7px 10px"><span>⚠</span><div>'
-        + '<strong>2.5x loss rule:</strong> Close immediately on day '+( S.account.holdDays||30)+' if mark exceeds $'+(credit*3.5).toFixed(2)+' (2.5x your $'+credit.toFixed(2)+' credit). Never hold past this.'
-        + ' Max acceptable loss on this trade: $'+(credit*100*contracts*2.5).toFixed(0)+'.'
-      + '</div></div>'
-      + '</div>';
-    el('wz5-result').innerHTML = existingResult + hedgeSection;
+    const hp = el('wz5-result');
+    if (hp) hp.innerHTML += '<div class="step-box" style="border-color:var(--amb-d);margin-top:8px">'
+      + '<div class="step-q" style="color:var(--amb);font-size:14px">\uD83D\uDCCB Hedge &amp; Protection Plan</div>'
+      + '<div style="font-size:12px;color:var(--lgr);line-height:1.9;margin-top:8px;white-space:pre-wrap">' + WZ.hedgePlan + '</div>'
+      + '<div class="al al-a" style="margin-top:10px;font-size:12px;padding:7px 10px"><span>\u26A0</span><div>'
+        + '<strong>2.5\xD7 loss rule:</strong> On day ' + hold + ', if mark exceeds $' + maxLossClose.toFixed(2) + ', close immediately. Max acceptable loss: $' + (credit*100*contracts*2.5).toFixed(0) + '.'
+      + '</div></div></div>';
   }
 
   el('wz5-send-btn').style.display = 'inline-block';
